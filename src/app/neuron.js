@@ -3,7 +3,7 @@ import { ACTIVATIONS } from '../net/activations.js';
 import { example } from '../net/trainer.js';
 import { digitPicture, weightPicture } from '../view/theme.js';
 import { mapPicture, neuronMaps } from '../view/network-view.js';
-import { answerName, byId, element, number, percent } from './page.js';
+import { answerName, byId, element, number, percent, write } from './page.js';
 
 const OFTEN = 150, SELDOM = 1500; // ms between two refreshes of the numbers, and of what takes longer
 const MAP = 40;
@@ -28,7 +28,7 @@ export class NeuronPanel {
     if (l === 0) return this.#say(`Input ${'xy'[j]}`, `The point's place ${j ? 'from bottom to top' : 'from left to right'}, now ${number(value)}. Inputs do no sums, they only pass on what they are given.`);
 
     const [numbers, study, table] = this.parts;
-    byId('neuron-title').textContent = l === last ? `Output “${answerName(lab.name, j)}”` : `Layer ${l}, neuron ${j + 1}`;
+    write(byId('neuron-title'), l === last ? `Output “${answerName(lab.name, j)}”` : `Layer ${l}, neuron ${j + 1}`);
     const from = network.sizes[l - 1], weights = network.weights[l - 1].subarray(j * from, (j + 1) * from);
     const bias = network.biases[l - 1][j], sum = signals.sums[l][j];
     const list = element('dl', { className: 'sum' });
@@ -37,12 +37,13 @@ export class NeuronPanel {
     line('+ bias', number(bias));
     line('= sum', number(sum));
     line(l === last ? 'Share of all outputs (softmax)' : `After ${ACTIVATIONS[network.activation].name}`, l === last ? percent(value, 1) : number(value));
-    if (signals.errors) line('Blame: change of the loss if the sum grew by 1', number(signals.errors[l][j]));
+    if (signals.errors) line('Blame: slope of the loss for this sum', number(signals.errors[l][j]));
     numbers.replaceChildren(list);
 
     const about = `${l} ${j}`;
-    if (about !== this.about || (now - this.studied >= SELDOM && !study.matches(':hover') && !study.contains(document.activeElement))) {
+    if (about !== this.about || (lab.version !== this.version && now - this.studied >= SELDOM && !study.matches(':hover') && !study.contains(document.activeElement))) {
       this.about = about;
+      this.version = lab.version;
       this.studied = now;
       study.replaceChildren(...(digits ? this.#studyDigits(l, j) : [this.#picture('Its value all over the square', mapPicture(document, neuronMaps(network, MAP)[l][j], MAP))]));
     }
@@ -50,7 +51,7 @@ export class NeuronPanel {
   }
 
   #say(title, text) {
-    byId('neuron-title').textContent = title;
+    write(byId('neuron-title'), title);
     this.about = null;
     this.parts[0].replaceChildren(element('p', { className: 'small' }, text));
     this.parts[1].replaceChildren();
@@ -67,7 +68,9 @@ export class NeuronPanel {
     if (l === 1) parts.push(this.#picture('Its weights, one for each dot: blue dots excite it, red dots hold it back', weightPicture(document, network.weights[0], j)));
     const found = favourites(network, data.test, l, j, 8);
     parts.push(element('div', {},
-      element('p', { className: 'small' }, found.length ? 'The unseen digits that excite it most' : 'No unseen digit excites it at all. It is dead: its sum is always below zero.'),
+      element('p', { className: 'small' }, found.length ? 'The unseen digits that excite it most'
+        : network.activation === 'relu' && l < network.sizes.length - 1 ? 'No unseen digit excites it at all. It is dead: its sum is always below zero.'
+        : 'Its value is never above zero for an unseen digit. It still passes on how far below.'),
       element('div', { className: 'thumbs small-thumbs' }, ...found.map((i) => element('button', { type: 'button', title: 'Show it to the net', 'aria-label': `Show this ${data.test.labels[i]} to the net`, onclick: () => this.showDigit(i) }, digitPicture(document, example(data.test, i)))))));
     return parts;
   }

@@ -23,6 +23,7 @@ export class NetworkView {
   /** To be called for a new net. */
   forget() {
     this.refreshed = -Infinity;
+    this.version = null;
     this.scales = [];
     this.pictures = [];
   }
@@ -32,12 +33,13 @@ export class NetworkView {
     return this.layout ? neuronAt(this.layout, event.clientX - box.left, event.clientY - box.top) : null;
   }
 
-  draw({ network, signals, stage, now }) {
+  draw({ network, version, signals, stage, now }) {
     const { ctx, width, height } = prepare(this.canvas);
     if (width < 120 || height < 80) return; // nothing would fit
     const { sizes, weights } = network;
     const layout = this.layout = layOut({ sizes, width, height });
-    if (now - this.refreshed >= REFRESH) {
+    if (version !== this.version && now - this.refreshed >= REFRESH) {
+      this.version = version;
       this.refreshed = now;
       this.lines = weights.map((w) => strongest(w, MOST_LINES));
       this.pictures = this.faces ? this.#makePictures(network) : [];
@@ -171,7 +173,7 @@ export class NetworkView {
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     layout.layers.forEach((layer, l) => {
       const middle = (layer.left + layer.right) / 2;
-      const title = l === 0 ? 'Input' : l === last ? 'Output' : narrow ? `L${l}` : `Layer ${l}`;
+      const title = l === 0 ? 'Input' : l === last ? (narrow && last > 5 ? 'Out' : 'Output') : narrow ? `L${l}` : `Layer ${l}`;
       ctx.fillStyle = COLOURS.ink; ctx.font = `600 12px ${FONT}`;
       ctx.fillText(title, Math.max(middle, 18), 13);
       ctx.fillStyle = COLOURS.quiet; ctx.font = `11px ${FONT}`;
@@ -210,12 +212,12 @@ export class NetworkView {
 
   /** What each neuron looks for: with digits the weights of the first layer, with points the whole square. */
   #makePictures(network) {
-    const { sizes, weights } = network, pictures = [];
+    const { sizes, weights } = network, pictures = [], old = this.pictures; // drawn over, not made anew
     if (sizes[0] === 784) {
-      if (sizes.length > 2) pictures[1] = Array.from({ length: sizes[1] }, (_, j) => weightPicture(this.document, weights[0], j));
+      if (sizes.length > 2) pictures[1] = Array.from({ length: sizes[1] }, (_, j) => weightPicture(this.document, weights[0], j, old[1]?.[j]));
       return pictures;
     }
-    neuronMaps(network, MAP).forEach((maps, l) => { if (l) pictures[l] = maps.map((map) => mapPicture(this.document, map, MAP)); });
+    neuronMaps(network, MAP).forEach((maps, l) => { if (l) pictures[l] = maps.map((map, j) => mapPicture(this.document, map, MAP, old[l]?.[j])); });
     return pictures;
   }
 }

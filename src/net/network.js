@@ -28,7 +28,7 @@ export class Network {
     this.#drawWeights(random(seed));
   }
 
-  /** Small random weights, so that signals neither fade nor explode: He for ReLU, Glorot for the rest. */
+  /** Small random weights, sized so that signals hardly fade or grow: He for ReLU, Glorot for the rest and the output. */
   #drawWeights(r) {
     this.weights.forEach((w, l) => {
       const from = this.sizes[l], to = this.sizes[l + 1], last = l === this.weights.length - 1;

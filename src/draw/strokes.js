@@ -13,8 +13,11 @@ const EDGE = 1.75;             // keeps the whole pen inside the picture
 export function digitFromStrokes(strokes) {
   const points = strokes.flat();
   if (!points.length) return null;
-  const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
-  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  for (const { x, y } of points) {
+    left = Math.min(left, x); right = Math.max(right, x);
+    top = Math.min(top, y); bottom = Math.max(bottom, y);
+  }
   const zoom = LONGEST / Math.max(right - left, bottom - top, SMALLEST);
   const width = (right - left) * zoom, height = (bottom - top) * zoom;
   let x = MIDDLE - width / 2, y = MIDDLE - height / 2;

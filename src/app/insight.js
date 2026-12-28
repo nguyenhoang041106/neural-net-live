@@ -1,7 +1,7 @@
 import { imagine } from '../net/imagine.js';
 import { reading } from '../net/reading.js';
 import { example } from '../net/trainer.js';
-import { digitPicture, blend } from '../view/theme.js';
+import { digitPicture, blend, css, inkOn } from '../view/theme.js';
 import { byId, element, percent, press, whole } from './page.js';
 
 const SELDOM = 2500, MOST = 24;
@@ -25,7 +25,7 @@ export class Insight {
     box.hidden = lab.name !== 'digits';
     if (box.hidden || now - this.drawn < (lab.running ? SELDOM : 0)) return;
     // A net in the middle of slow motion has not changed; neither has one that rests.
-    const key = `${tab} ${lab.trainer.seen} ${lab.seed}`;
+    const key = `${tab} ${lab.version}`;
     if (key === this.key) return;
     const body = byId('insight-body');
     if (this.key && (body.contains(document.activeElement) || body.matches(':hover'))) return; // not under somebody's hand
@@ -49,9 +49,10 @@ export class Insight {
   }
 
   #imagined() {
-    const { network } = this.lab;
+    const { network, trainer } = this.lab;
     return [
-      'The other way round: from an empty picture, the dots are changed until the net is sure. A person would hardly recognise these. The net has learned what tells digits apart, not what a digit looks like.',
+      trainer.seen ? 'The other way round: a faint grey picture is changed in 60 small steps towards each answer. A person would hardly recognise these. The net has learned what tells digits apart, not what a digit looks like.'
+        : 'The other way round: a faint grey picture is changed in 60 small steps towards each answer. This net has learned nothing yet, so it is noise. Come back after a round.',
       element('div', { className: 'thumbs imagined' }, ...Array.from({ length: network.sizes.at(-1) }, (_, j) => {
         const { input, chance } = imagine(network, j);
         return element('figure', {}, digitPicture(document, input), `“${j}”, ${percent(chance)} sure`);
@@ -66,8 +67,9 @@ function table(matrix) {
   const fields = (row, i) => [...row].map((n, j) => {
     const cell = element('td', { title: `${n} × ${i} read as ${j}` }, n ? String(n) : '');
     if (j !== i && n) {
-      cell.style.background = `rgb(${blend('#0e3d7e', '#cce3fd', n / most)})`;
-      cell.style.color = n / most > 0.45 ? '#0b0b0b' : '#efefef';
+      const back = blend('#0e3d7e', '#cce3fd', n / most);
+      cell.style.background = css(back);
+      cell.style.color = inkOn(back);
     } else if (j === i) cell.style.background = '#262626';
     return cell;
   });

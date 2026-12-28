@@ -31,7 +31,7 @@ We want the slope of the loss for every single weight: by how much does the loss
 
 In the code: `Network.backward`. The page shows it in slow motion under **One step**: magenta rings are the errors, magenta dots carry them back.
 
-**Test the backpropagation** checks it the slow way. It nudges some weights up and down by 0.00001, measures the loss both times and compares. Weights where the nudge pushes a ReLU over its bend are skipped, since the slope jumps there.
+**Test the backpropagation** checks it the slow way. It nudges some weights up and down by 0.00001, measures the loss both times and compares. For one example most slopes are zero, and zero against zero proves nothing, so half of the weights are picked from those with a slope, and the example is one the net is unsure of. Weights where the nudge pushes a ReLU over its bend are skipped, since the slope jumps there.
 
 ## Learning
 
@@ -41,7 +41,9 @@ One example is a poor guide, all 10,000 are slow, so the slopes of 32 examples a
 - **Momentum:** keeps some of the last movement, so it rolls through small bumps.
 - **Adam:** also scales each weight's step by how large its slopes usually are. It needs the least tuning and is the usual one here.
 
-Weights start random, not at zero: with zeros, all neurons of a layer would get the same slopes and stay copies of each other forever. The size of the start numbers depends on the size of the layers (He for ReLU, Glorot for tanh and sigmoid), so signals neither fade nor blow up on the way.
+Weight decay adds a little of each weight to its slope (the classic L2 way, not the separate decay of AdamW), so weights that are not needed shrink.
+
+Weights start random, not at zero: with zeros, all neurons of a layer would get the same slopes and stay copies of each other forever. The size of the start numbers depends on the size of the layers (He for ReLU, Glorot for tanh, sigmoid and the output), so signals hardly fade or grow on the way. With sigmoid the errors still fade in a deep net, because its slope is never more than a quarter. That is one reason why ReLU took over.
 
 ## Reading your drawing
 
@@ -51,13 +53,13 @@ During training each digit is also turned, shifted and stretched a little, diffe
 
 ## Why trust it
 
-The same net, with the same start weights and the same examples, was also trained in JAX, a library made by others. After 25 steps every weight agrees to nine decimals. A mistake in the forward pass, the slopes or the optimisers would show there at once.
+A small net (3 inputs, layers of 5 and 4, 3 answers) was trained here and in JAX, a library made by others, with the same start weights and examples. After 25 steps every weight agrees to nine decimals. The code is the same for every size. A mistake in the forward pass, the slopes or the optimisers would show there at once.
 
 ## Speed
 
-- Most dots of a digit are empty. The first layer lists the dots with ink and skips the others, both forward and backward, which saves about four fifths of the work.
+- Most dots of a digit are empty. The first layer lists the dots with ink and skips the others, both forward and backward, which saves about three quarters of the work.
 - Weights are in flat `Float64Array`s, layer by layer, so the processor reads them in order.
-- The page learns for a set time in every frame and then draws. Measuring on the unseen digits is cut into pieces, so it never stops the picture.
+- In every frame the page learns for at most about 20 milliseconds, or one training step if that takes longer, and then draws. Measuring on the unseen digits is cut into pieces, so it never stops the picture.
 
 ## Questions that may come up in an interview
 
@@ -68,7 +70,7 @@ The slope of −log(p) for the right answer, through softmax, is p − 1 for the
 One layer can only draw one straight line through the square. XOR has its classes in opposite corners, and no straight line separates them. The hidden neurons each draw a line, and the next layer combines them.
 
 **What is a dead ReLU neuron?**
-Its sum is negative for every example, so its value and its slope are 0 and it never changes again. The preset **Steps far too large** kills most of the net within seconds. Leaky ReLU avoids it by keeping a small slope below zero.
+Its sum is negative for every example, so its value and its slope are 0, it gets no blame and usually stays that way. In a later layer it can wake up again when the layer before it changes. The preset **Steps far too large** kills most of the net within seconds. Leaky ReLU avoids it by keeping a small slope below zero.
 
 **How do you know that it is not just learning by heart?**
 The 2,000 test digits are never trained on, and in MNIST other people wrote them. The orange line is measured on them only.

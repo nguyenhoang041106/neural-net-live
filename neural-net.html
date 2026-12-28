@@ -29,8 +29,8 @@ button, select {
 }
 button:hover:not(:disabled), select:hover { border-color: #777; }
 button:disabled { opacity: 0.45; cursor: default; }
-button.main { background: #1c6fca; border-color: #1c6fca; font-weight: 600; min-width: 130px; }
-button.main:hover { background: #2a7dd8; }
+button.main { background: #1c6fca; border-color: #1c6fca; color: #ffffff; font-weight: 600; min-width: 130px; }
+button.main:hover { background: #1761b3; }
 :focus-visible { outline: 2px solid #8fc1f7; outline-offset: 2px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -39,7 +39,7 @@ button.main:hover { background: #2a7dd8; }
 
 #top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 12px 16px; }
 #top a { margin-left: auto; }
-#message { margin: 0 16px 12px; padding: 10px 14px; border: 1px solid #fbb315; border-radius: 8px; background: #2b2412; }
+#message { position: sticky; top: 8px; z-index: 1; margin: 0 16px 12px; padding: 10px 14px; border: 1px solid #fbb315; border-radius: 8px; background: #2b2412; }
 
 main { display: grid; gap: 12px; padding: 0 16px; grid-template-columns: minmax(0, 1fr); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -59,7 +59,8 @@ canvas { display: block; }
 .key i.train, .key i.test { width: 14px; height: 3px; border-radius: 2px; }
 .key i.test { background: var(--orange); }
 
-#pad { width: 100%; max-width: 280px; aspect-ratio: 1; align-self: center; border-radius: 8px; border: 1px solid var(--axis); background: #0b0b0b; touch-action: none; cursor: crosshair; }
+#pad { width: 100%; max-width: 280px; aspect-ratio: 1; align-self: center; border-radius: 8px; outline: 1px solid var(--axis); background: #0b0b0b; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#pad:focus-visible { outline: 2px solid #8fc1f7; }
 #look-note { min-height: 2.9em; }
 #answer { font-size: 17px; font-weight: 600; min-height: 1.45em; }
 #chances { list-style: none; padding: 0; display: grid; gap: 3px; }
@@ -184,7 +185,7 @@ label.check input { margin: 2px 0 0; width: 16px; height: 16px; flex: none; acce
     <label>Examples per step <select id="batch"></select></label>
     <label>Weight decay <select id="decay"></select></label>
     <label id="wiggle-line" class="check"><input id="wiggle" type="checkbox"> Turn, shift and stretch the digits a little each time</label>
-    <p class="small">A new shape or activation starts a new net. The rest can change while it learns.</p>
+    <p class="small">A preset, a new shape or another activation starts a new net. The rest can change while it learns.</p>
     <h3>Keep it</h3>
     <div class="buttons">
       <button id="save" type="button">Save net</button>
@@ -202,7 +203,7 @@ label.check input { margin: 2px 0 0; width: 16px; height: 16px; flex: none; acce
       <label class="check"><input id="faces" type="checkbox"> <span id="faces-text"></span></label>
     </div>
     <p id="caption"></p>
-    <canvas id="view" tabindex="0" role="img" aria-describedby="keys"></canvas>
+    <canvas id="view" tabindex="0" role="application" aria-label="The net with its neurons. The arrow keys choose one, Escape lets it go." aria-describedby="caption"></canvas>
     <p id="keys" class="small">Press a neuron to look inside, or use the arrow keys. <span class="key"><i class="plus"></i>positive</span> <span class="key"><i class="minus"></i>negative</span> <span class="key"><i class="blame"></i>blame, in slow motion</span></p>
   </section>
 
@@ -239,7 +240,7 @@ label.check input { margin: 2px 0 0; width: 16px; height: 16px; flex: none; acce
   </section>
 
   <section id="neuron" class="card" aria-labelledby="neuron-title">
-    <h2 id="neuron-title">Inside a neuron</h2>
+    <h2 id="neuron-title" aria-live="polite">Inside a neuron</h2>
     <div id="neuron-body"></div>
   </section>
 
@@ -273,7 +274,7 @@ label.check input { margin: 2px 0 0; width: 16px; height: 16px; flex: none; acce
   <p>The last layer has one neuron for each possible answer. Its sums are turned into shares that add up to 100% (softmax). The loss is small when the right answer had a large share and grows quickly when the net was sure of a wrong one.</p>
   <h3>Backpropagation</h3>
   <p>For every weight the net works out how the loss would change if that weight were a little larger. It begins at the output, where the error is known, and passes the blame back layer by layer, each time through the same weights the signal came along. Then every weight moves a small step in the direction that lowers the loss.</p>
-  <p><b>Test the backpropagation</b> checks this without trusting it: it nudges some weights up and down, measures the loss each time, and compares the measured slope with the calculated one.</p>
+  <p><b>Test the backpropagation</b> checks this without trusting it: it nudges some weights up and down, measures the loss each time, and compares the measured slope with the calculated one. It takes an example the net is unsure of, because where it is certain all slopes are next to zero.</p>
   <h3>Training and unseen</h3>
   <p>A net can learn its examples by heart without understanding them. So a part of the data is kept back and only used for measuring. If the blue line keeps improving and the orange one does not, the net is learning by heart. Weight decay, and turning and shifting the digits, work against that.</p>
   <h3>What is simplified</h3>
@@ -366,6 +367,13 @@ function heat(v) {
 }
 const css = ([r, g, b]) => `rgb(${r},${g},${b})`;
 
+const light = (rgb) => rgb.reduce((sum, v, i) => {
+  v /= 255;
+  return sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+}, 0);
+/** Black or white, whichever reads better on this colour. */
+const inkOn = (rgb) => (light(rgb) > 0.18 ? '#000000' : '#ffffff');
+
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 /** Matches the canvas to its place on the page and gives a context that counts in CSS pixels. */
@@ -404,7 +412,7 @@ function weightPicture(document, weights, neuron, into) {
   for (const w of row) top = Math.max(top, Math.abs(w));
   return dots(document, 28, 28, (x, y) => heat(row[y * 28 + x] / top), into);
 }
-return { COLOURS, blend, heat, css, FONT, prepare, dots, digitPicture, weightPicture };
+return { COLOURS, blend, heat, css, inkOn, FONT, prepare, dots, digitPicture, weightPicture };
 })();
 
 // src/view/chart.js
@@ -594,6 +602,7 @@ class NetworkView {
   /** To be called for a new net. */
   forget() {
     this.refreshed = -Infinity;
+    this.version = null;
     this.scales = [];
     this.pictures = [];
   }
@@ -603,12 +612,13 @@ class NetworkView {
     return this.layout ? neuronAt(this.layout, event.clientX - box.left, event.clientY - box.top) : null;
   }
 
-  draw({ network, signals, stage, now }) {
+  draw({ network, version, signals, stage, now }) {
     const { ctx, width, height } = prepare(this.canvas);
     if (width < 120 || height < 80) return; // nothing would fit
     const { sizes, weights } = network;
     const layout = this.layout = layOut({ sizes, width, height });
-    if (now - this.refreshed >= REFRESH) {
+    if (version !== this.version && now - this.refreshed >= REFRESH) {
+      this.version = version;
       this.refreshed = now;
       this.lines = weights.map((w) => strongest(w, MOST_LINES));
       this.pictures = this.faces ? this.#makePictures(network) : [];
@@ -742,7 +752,7 @@ class NetworkView {
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     layout.layers.forEach((layer, l) => {
       const middle = (layer.left + layer.right) / 2;
-      const title = l === 0 ? 'Input' : l === last ? 'Output' : narrow ? `L${l}` : `Layer ${l}`;
+      const title = l === 0 ? 'Input' : l === last ? (narrow && last > 5 ? 'Out' : 'Output') : narrow ? `L${l}` : `Layer ${l}`;
       ctx.fillStyle = COLOURS.ink; ctx.font = `600 12px ${FONT}`;
       ctx.fillText(title, Math.max(middle, 18), 13);
       ctx.fillStyle = COLOURS.quiet; ctx.font = `11px ${FONT}`;
@@ -781,12 +791,12 @@ class NetworkView {
 
   /** What each neuron looks for: with digits the weights of the first layer, with points the whole square. */
   #makePictures(network) {
-    const { sizes, weights } = network, pictures = [];
+    const { sizes, weights } = network, pictures = [], old = this.pictures; // drawn over, not made anew
     if (sizes[0] === 784) {
-      if (sizes.length > 2) pictures[1] = Array.from({ length: sizes[1] }, (_, j) => weightPicture(this.document, weights[0], j));
+      if (sizes.length > 2) pictures[1] = Array.from({ length: sizes[1] }, (_, j) => weightPicture(this.document, weights[0], j, old[1]?.[j]));
       return pictures;
     }
-    neuronMaps(network, MAP).forEach((maps, l) => { if (l) pictures[l] = maps.map((map) => mapPicture(this.document, map, MAP)); });
+    neuronMaps(network, MAP).forEach((maps, l) => { if (l) pictures[l] = maps.map((map, j) => mapPicture(this.document, map, MAP, old[l]?.[j])); });
     return pictures;
   }
 }
@@ -833,12 +843,13 @@ return { NetworkView, neuronMaps, mapPicture };
 const module6 = (() => {
 /**
  * Backpropagation, one step further: instead of the weights, the input is
- * changed until the net is sure to see `label`. Starts from an empty input.
+ * changed step by step so that the net sees `label` in it. Starts from a faint
+ * grey, because nothing at all would leave every ReLU neuron exactly on its kink.
  * Works on a copy, so training is not disturbed.
  */
 function imagine(network, label, { steps = 60, stride = 0.6, fade = 0.02 } = {}) {
   const net = network.copy();
-  const input = new Float64Array(net.sizes[0]);
+  const input = new Float64Array(net.sizes[0]).fill(0.05);
   for (let n = 0; n < steps; n++) {
     net.forward(input);
     net.backward(label);
@@ -1100,7 +1111,7 @@ const module12 = (() => {
 const { imagine } = module6;
 const { reading } = module10;
 const { example } = module9;
-const { digitPicture, blend } = module2;
+const { digitPicture, blend, css, inkOn } = module2;
 const { byId, element, percent, press, whole } = module11;
 
 const SELDOM = 2500, MOST = 24;
@@ -1124,7 +1135,7 @@ class Insight {
     box.hidden = lab.name !== 'digits';
     if (box.hidden || now - this.drawn < (lab.running ? SELDOM : 0)) return;
     // A net in the middle of slow motion has not changed; neither has one that rests.
-    const key = `${tab} ${lab.trainer.seen} ${lab.seed}`;
+    const key = `${tab} ${lab.version}`;
     if (key === this.key) return;
     const body = byId('insight-body');
     if (this.key && (body.contains(document.activeElement) || body.matches(':hover'))) return; // not under somebody's hand
@@ -1148,9 +1159,10 @@ class Insight {
   }
 
   #imagined() {
-    const { network } = this.lab;
+    const { network, trainer } = this.lab;
     return [
-      'The other way round: from an empty picture, the dots are changed until the net is sure. A person would hardly recognise these. The net has learned what tells digits apart, not what a digit looks like.',
+      trainer.seen ? 'The other way round: a faint grey picture is changed in 60 small steps towards each answer. A person would hardly recognise these. The net has learned what tells digits apart, not what a digit looks like.'
+        : 'The other way round: a faint grey picture is changed in 60 small steps towards each answer. This net has learned nothing yet, so it is noise. Come back after a round.',
       element('div', { className: 'thumbs imagined' }, ...Array.from({ length: network.sizes.at(-1) }, (_, j) => {
         const { input, chance } = imagine(network, j);
         return element('figure', {}, digitPicture(document, input), `“${j}”, ${percent(chance)} sure`);
@@ -1165,8 +1177,9 @@ function table(matrix) {
   const fields = (row, i) => [...row].map((n, j) => {
     const cell = element('td', { title: `${n} × ${i} read as ${j}` }, n ? String(n) : '');
     if (j !== i && n) {
-      cell.style.background = `rgb(${blend('#0e3d7e', '#cce3fd', n / most)})`;
-      cell.style.color = n / most > 0.45 ? '#0b0b0b' : '#efefef';
+      const back = blend('#0e3d7e', '#cce3fd', n / most);
+      cell.style.background = css(back);
+      cell.style.color = inkOn(back);
     } else if (j === i) cell.style.background = '#262626';
     return cell;
   });
@@ -1328,7 +1341,7 @@ class Network {
     this.#drawWeights(random(seed));
   }
 
-  /** Small random weights, so that signals neither fade nor explode: He for ReLU, Glorot for the rest. */
+  /** Small random weights, sized so that signals hardly fade or grow: He for ReLU, Glorot for the rest and the output. */
   #drawWeights(r) {
     this.weights.forEach((w, l) => {
       const from = this.sizes[l], to = this.sizes[l + 1], last = l === this.weights.length - 1;
@@ -1458,6 +1471,7 @@ const { ACTIVATIONS } = module15;
 const { Network } = module16;
 
 const FORMAT = 'neural-net', VERSION = 1, MOST_LAYERS = 12, MOST_NEURONS = 2000;
+const LARGEST = 1e6; // no weight of a net that works comes near it
 
 /** The net as plain data for a file, every number exact. */
 function packNet(network, { data, settings, seen }) {
@@ -1480,15 +1494,17 @@ function openNet(text) {
     && typeof activation === 'string' && Object.hasOwn(ACTIVATIONS, activation)
     && [weights, biases].every((list) => Array.isArray(list) && list.length === sizes.length - 1);
   if (!sound) throw new Error('This file is damaged: its layers make no net.');
+  // Everything is read and counted before a net is built, so that a small file cannot ask for a huge one.
+  const read = (list, count) => list.map((text, l) => {
+    const values = fromBase64(text);
+    if (values?.length !== count(l) || !values.every((v) => Math.abs(v) <= LARGEST)) throw new Error('This file is damaged: some of its weights are missing or impossible.');
+    return values;
+  });
+  const all = [read(weights, (l) => sizes[l] * sizes[l + 1]), read(biases, (l) => sizes[l + 1])];
   const network = new Network({ sizes, activation, seed: 1 });
-  for (const [into, from] of [[network.weights, weights], [network.biases, biases]]) {
-    into.forEach((array, l) => {
-      const values = fromBase64(from[l]);
-      if (values?.length !== array.length || !values.every(Number.isFinite)) throw new Error('This file is damaged: some of its weights are missing.');
-      array.set(values);
-    });
-  }
-  return { network, data: file.data, settings: file.settings, seen: Number.isFinite(file.seen) ? file.seen : 0 };
+  network.weights.forEach((array, l) => array.set(all[0][l]));
+  network.biases.forEach((array, l) => array.set(all[1][l]));
+  return { network, data: file.data, settings: file.settings, seen: Number.isSafeInteger(file.seen) && file.seen >= 0 ? file.seen : 0 };
 }
 
 function toBase64(array) {
@@ -1541,8 +1557,8 @@ const PRESETS = {
     { name: 'Large', settings: from('digits', { hidden: [128, 64], rate: 0.001 }), note: 'Reads about 1 in 100 more than the usual net, and each round takes almost three times as long.' },
     { name: 'No hidden layer', settings: from('digits', { hidden: [] }), note: 'Each answer weighs the dots directly. Levels off at about 90%.' },
     { name: 'As in the 1980s', settings: from('digits', { hidden: [32], activation: 'sigmoid', optimiser: 'sgd', rate: 0.5, batch: 10, wiggle: false }), note: 'One layer of sigmoid neurons and plain descent. Still works.' },
-    { name: 'Deep and narrow', settings: from('digits', { hidden: [12, 12, 12, 12, 12] }), note: 'Five thin layers. All a digit has to say must pass through 12 neurons, five times. Below 90% after ten rounds.' },
-    { name: 'Steps far too large', settings: from('digits', { rate: 0.1 }), note: 'Watch the loss jump about, and most neurons go dark for good.' },
+    { name: 'Deep and narrow', settings: from('digits', { hidden: [12, 12, 12, 12, 12] }), note: 'Five thin layers. All a digit has to say must pass through 12 neurons, five times. About 89% after ten rounds.' },
+    { name: 'Steps far too large', settings: from('digits', { rate: 0.1 }), note: 'Watch the loss jump about, and most neurons go dark. Going back to small steps does not wake them; a new net does.' },
   ],
   xor: [
     { name: 'Usual', settings: from('xor'), note: 'Four hidden neurons are enough to split the square into quarters.' },
@@ -1561,13 +1577,13 @@ const PRESETS = {
   spirals: [
     { name: 'Usual', settings: from('spirals'), note: 'The hardest of the toys. Two layers of 16 neurons get it in 1,000 to 3,000 steps.' },
     line('spirals'),
-    { name: 'The same with tanh', settings: from('spirals', { activation: 'tanh' }), note: 'Only the activation differs, yet it stays at about 70%, even after 10,000 steps.' },
+    { name: 'The same with tanh', settings: from('spirals', { activation: 'tanh' }), note: 'Only the activation differs, yet it almost always stays at about 70%, even after 10,000 steps.' },
     { name: 'One wide layer', settings: from('spirals', { hidden: [64] }), note: 'More neurons, but no second layer to combine them. Gets there too, only later.' },
   ],
   arms: [
     { name: 'Usual', settings: from('arms'), note: 'Three colours, three outputs.' },
     line('arms'),
-    { name: 'Small', settings: from('arms', { hidden: [6] }), note: 'Too few neurons for all the bends: about 2 in 3 right.' },
+    { name: 'Small', settings: from('arms', { hidden: [6] }), note: 'Too few neurons for all the bends: about 2 in 3 right at first, 3 in 4 after long training.' },
   ],
 };
 
@@ -1602,7 +1618,7 @@ const { cleanSettings, DATA, LIMITS, suitableRate } = module18;
 
 const STEPS_A_SECOND = 60;
 const LATE = 100;              // ms; a frame that comes later than this counts as this late
-const FAST_BUDGET = 20;        // ms of training in a frame at full speed
+const BUDGET = 20;             // ms of training in a frame, whatever the speed
 const MEASURE = { budget: 4, chunk: 50, train: 1000, apart: 10 }; // apart: steps between two measurements
 const LONGEST_COURSE = 400;
 const TURN = 900;              // ms an example is shown
@@ -1626,7 +1642,8 @@ class Lab {
     this.#start(this.#newNet());
   }
 
-  restart() {
+  restart(settings = this.settings) {
+    this.settings = cleanSettings(this.name, settings);
     this.seed++;
     this.#start(this.#newNet());
   }
@@ -1658,7 +1675,7 @@ class Lab {
     this.trainer = new Trainer({ network, data: this.data.train, seed: this.seed, rate, batch, decay, optimiser, change: this.#wiggler() });
     this.trainer.seen = seen;
     this.stage = null;
-    this.onlyOne = false;
+    if (this.onlyOne) this.running = this.onlyOne = false;
     this.owed = 0;
     this.history = [];
     this.measuring = null;
@@ -1667,6 +1684,8 @@ class Lab {
   }
 
   get broken() { return this.trainer.broken; }
+  /** Changes whenever the net does. */
+  get version() { return `${this.seed} ${this.trainer.steps} ${this.trainer.seen}`; }
   get latest() { return this.history.at(-1); }
 
   pause() {
@@ -1688,26 +1707,32 @@ class Lab {
     if (this.speed === 'slow' || this.onlyOne) this.#slowly(dt);
     else {
       this.finishStep();
+      const end = this.clock() + BUDGET;
       if (this.speed === 'fast') {
-        const end = this.clock() + FAST_BUDGET;
         do this.trainer.step(); while (this.clock() < end && !this.broken);
       } else {
         this.owed += (dt / 1000) * STEPS_A_SECOND;
-        for (; this.owed >= 1 - 1e-6 && !this.broken; this.owed--) this.trainer.step();
+        for (; this.owed >= 1 - 1e-6 && !this.broken; this.owed--) {
+          this.trainer.step();
+          if (this.clock() >= end) this.owed = 1; // a net too large for this speed simply learns slower
+        }
       }
       this.#measureSome();
       this.#takeTurns(dt);
     }
-    if (this.broken) { this.running = this.onlyOne = false; this.stage = null; }
+    if (this.broken) { this.running = this.onlyOne = false; this.stage = null; this.measureAll(); }
+  }
+
+  #beginStep() {
+    this.trainer.findSlopes();
+    if (this.broken) return;
+    this.stage = { name: STAGES[0][0], at: 0, number: 0 };
+    this.moment = this.#snapshot({ kind: 'training', index: this.trainer.used.at(-1) });
   }
 
   #slowly(dt) {
-    if (!this.stage) {
-      this.trainer.findSlopes();
-      if (this.broken) return;
-      this.stage = { name: STAGES[0][0], at: 0, number: 0 };
-      this.moment = this.#snapshot({ kind: 'training', index: this.trainer.used.at(-1) });
-    }
+    if (!this.stage) this.#beginStep();
+    if (this.broken) return;
     const s = this.stage;
     s.at += dt / STAGES[s.number][1];
     if (s.at < 1) return;
@@ -1719,12 +1744,18 @@ class Lab {
     this.stage = null;
     this.measureAll();
     if (this.onlyOne) this.running = this.onlyOne = false;
+    else this.#beginStep();
   }
 
   /** Completes a step that slow motion has begun. */
   finishStep() {
-    if (this.stage && this.stage.name !== 'change') this.trainer.changeWeights();
+    if (!this.stage) return;
+    if (this.stage.name !== 'change') this.trainer.changeWeights();
     this.stage = null;
+    if (this.onlyOne) {
+      this.running = this.onlyOne = false;
+      this.measureAll();
+    }
   }
 
   // ---- measuring
@@ -1732,9 +1763,9 @@ class Lab {
   /** Measures at once, so that the numbers belong to the net exactly as it is. */
   measureAll() {
     this.measuring = null;
-    if (this.broken) return;
     const { train, test } = this.data;
-    this.#note(evaluate(this.network, train, 0, Math.min(MEASURE.train, train.count)), evaluate(this.network, test));
+    const a = evaluate(this.network, train, 0, Math.min(MEASURE.train, train.count)), b = evaluate(this.network, test);
+    if (Number.isFinite(a.loss + b.loss)) this.#note(a, b);
   }
 
   /** Measures a little in every frame, while the training goes on. */
@@ -1838,8 +1869,11 @@ const EDGE = 1.75;             // keeps the whole pen inside the picture
 function digitFromStrokes(strokes) {
   const points = strokes.flat();
   if (!points.length) return null;
-  const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
-  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  for (const { x, y } of points) {
+    left = Math.min(left, x); right = Math.max(right, x);
+    top = Math.min(top, y); bottom = Math.max(bottom, y);
+  }
   const zoom = LONGEST / Math.max(right - left, bottom - top, SMALLEST);
   const width = (right - left) * zoom, height = (bottom - top) * zoom;
   let x = MIDDLE - width / 2, y = MIDDLE - height / 2;
@@ -1894,7 +1928,7 @@ class Plane {
     this.canvas = canvas;
     this.refresh();
   }
-  refresh() { this.drawn = -Infinity; }
+  refresh() { this.drawn = -Infinity; this.version = null; }
 
   /** Where on the square something was pressed. */
   at(event) {
@@ -1902,8 +1936,9 @@ class Plane {
     return [limit(((event.clientX - box.left) / box.width * 2 - 1) * REACH), limit((1 - (event.clientY - box.top) / box.height * 2) * REACH)];
   }
 
-  draw({ network, data, point, now }) {
-    if (now - this.drawn >= 120) {
+  draw({ network, version, data, point, now }) {
+    if (version !== this.version && now - this.drawn >= 120) {
+      this.version = version;
       this.drawn = now;
       // A large net takes long for 4,096 places, so it gets a coarser picture.
       const SIDE = network.weights.reduce((n, w) => n + w.length, 0) > 5000 ? 32 : 64;
@@ -1956,7 +1991,7 @@ class Look {
       try { canvas.setPointerCapture(e.pointerId); } catch { /* the pen is already gone */ }
       this.pen = e.pointerId;
       if (this.isDigits) {
-        if (lab.chosen?.kind !== 'drawing') this.strokes = [];
+        if (lab.chosen?.kind !== 'drawing' && !this.unsent) this.strokes = [];
         this.strokes.push([]);
       }
       this.#mark(e);
@@ -1967,9 +2002,13 @@ class Look {
       this.#mark(e);
     });
     for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(end, (e) => { if (e.pointerId === this.pen) this.pen = null; });
-    byId('clear').addEventListener('click', () => { this.strokes = []; lab.look(null); });
+    byId('clear').addEventListener('click', () => {
+      this.drop();
+      if (lab.stage) lab.pause();
+      lab.look(null);
+    });
     byId('next').addEventListener('click', () => {
-      this.strokes = [];
+      this.drop();
       if (lab.stage) lab.pause();
       lab.look({ kind: 'test', index: Math.floor(Math.random() * lab.data.test.count) });
     });
@@ -1977,10 +2016,22 @@ class Look {
 
   get isDigits() { return this.lab.name === 'digits'; }
 
-  /** To be called for new data. */
-  reset() {
+  /** Forgets the drawing, also one that is just being made. */
+  drop() {
     this.strokes = [];
     this.pen = null;
+    this.unsent = false;
+  }
+
+  /** Hands a changed drawing to the net, once for each picture however often the pen has moved. */
+  send() {
+    if (this.unsent) this.lab.look({ kind: 'drawing', input: digitFromStrokes(this.strokes) });
+    this.unsent = false;
+  }
+
+  /** To be called for new data. */
+  reset() {
+    this.drop();
     this.plane.refresh();
     const { lab } = this;
     write(byId('look-title'), this.isDigits ? 'Draw a digit' : 'The square');
@@ -2004,12 +2055,12 @@ class Look {
     const stroke = this.strokes.at(-1), before = stroke.at(-1);
     if (before && Math.hypot(p.x - before.x, p.y - before.y) < 0.004) return;
     stroke.push(p);
-    this.lab.look({ kind: 'drawing', input: digitFromStrokes(this.strokes) });
+    this.unsent = true;
   }
 
   draw(signals, now) {
     const { lab } = this, chances = signals.activations.at(-1), { label, kind } = signals;
-    if (!this.isDigits) this.plane.draw({ network: lab.network, data: lab.data.train, point: signals.activations[0], now });
+    if (!this.isDigits) this.plane.draw({ network: lab.network, version: lab.version, data: lab.data.train, point: signals.activations[0], now });
     else if (kind === 'drawing') this.#drawStrokes();
     else this.#drawDigit(signals.activations[0]);
 
@@ -2067,7 +2118,7 @@ const { ACTIVATIONS } = module15;
 const { example } = module9;
 const { digitPicture, weightPicture } = module2;
 const { mapPicture, neuronMaps } = module5;
-const { answerName, byId, element, number, percent } = module11;
+const { answerName, byId, element, number, percent, write } = module11;
 
 const OFTEN = 150, SELDOM = 1500; // ms between two refreshes of the numbers, and of what takes longer
 const MAP = 40;
@@ -2092,7 +2143,7 @@ class NeuronPanel {
     if (l === 0) return this.#say(`Input ${'xy'[j]}`, `The point's place ${j ? 'from bottom to top' : 'from left to right'}, now ${number(value)}. Inputs do no sums, they only pass on what they are given.`);
 
     const [numbers, study, table] = this.parts;
-    byId('neuron-title').textContent = l === last ? `Output “${answerName(lab.name, j)}”` : `Layer ${l}, neuron ${j + 1}`;
+    write(byId('neuron-title'), l === last ? `Output “${answerName(lab.name, j)}”` : `Layer ${l}, neuron ${j + 1}`);
     const from = network.sizes[l - 1], weights = network.weights[l - 1].subarray(j * from, (j + 1) * from);
     const bias = network.biases[l - 1][j], sum = signals.sums[l][j];
     const list = element('dl', { className: 'sum' });
@@ -2101,12 +2152,13 @@ class NeuronPanel {
     line('+ bias', number(bias));
     line('= sum', number(sum));
     line(l === last ? 'Share of all outputs (softmax)' : `After ${ACTIVATIONS[network.activation].name}`, l === last ? percent(value, 1) : number(value));
-    if (signals.errors) line('Blame: change of the loss if the sum grew by 1', number(signals.errors[l][j]));
+    if (signals.errors) line('Blame: slope of the loss for this sum', number(signals.errors[l][j]));
     numbers.replaceChildren(list);
 
     const about = `${l} ${j}`;
-    if (about !== this.about || (now - this.studied >= SELDOM && !study.matches(':hover') && !study.contains(document.activeElement))) {
+    if (about !== this.about || (lab.version !== this.version && now - this.studied >= SELDOM && !study.matches(':hover') && !study.contains(document.activeElement))) {
       this.about = about;
+      this.version = lab.version;
       this.studied = now;
       study.replaceChildren(...(digits ? this.#studyDigits(l, j) : [this.#picture('Its value all over the square', mapPicture(document, neuronMaps(network, MAP)[l][j], MAP))]));
     }
@@ -2114,7 +2166,7 @@ class NeuronPanel {
   }
 
   #say(title, text) {
-    byId('neuron-title').textContent = title;
+    write(byId('neuron-title'), title);
     this.about = null;
     this.parts[0].replaceChildren(element('p', { className: 'small' }, text));
     this.parts[1].replaceChildren();
@@ -2131,7 +2183,9 @@ class NeuronPanel {
     if (l === 1) parts.push(this.#picture('Its weights, one for each dot: blue dots excite it, red dots hold it back', weightPicture(document, network.weights[0], j)));
     const found = favourites(network, data.test, l, j, 8);
     parts.push(element('div', {},
-      element('p', { className: 'small' }, found.length ? 'The unseen digits that excite it most' : 'No unseen digit excites it at all. It is dead: its sum is always below zero.'),
+      element('p', { className: 'small' }, found.length ? 'The unseen digits that excite it most'
+        : network.activation === 'relu' && l < network.sizes.length - 1 ? 'No unseen digit excites it at all. It is dead: its sum is always below zero.'
+        : 'Its value is never above zero for an unseen digit. It still passes on how far below.'),
       element('div', { className: 'thumbs small-thumbs' }, ...found.map((i) => element('button', { type: 'button', title: 'Show it to the net', 'aria-label': `Show this ${data.test.labels[i]} to the net`, onclick: () => this.showDigit(i) }, digitPicture(document, example(data.test, i)))))));
     return parts;
   }
@@ -2153,13 +2207,16 @@ return { NeuronPanel };
 // src/net/gradient-check.js
 const module24 = (() => {
 const { random } = module8;
+const { example } = module9;
 
 const STEP = 1e-5;
 
 /**
  * Checks backpropagation without trusting it: moves a weight a tiny bit up and
  * down, measures how the loss changes, and compares that with the gradient.
- * Checks every weight and bias, or `limit` of them picked at random.
+ * Checks every weight and bias, or `limit` of them picked at random, every second
+ * one from those with a slope: for one example most slopes are zero, and
+ * comparing zero with zero proves little. `steepest` is the largest slope measured.
  * A weight whose tiny move pushes a neuron over the kink of ReLU is left out,
  * because there the slope is different on the two sides.
  */
@@ -2168,11 +2225,13 @@ function checkGradients(net, input, label, { limit = Infinity, seed = 1 } = {}) 
   net.clearGradients();
   net.forward(input);
   net.backward(label);
-  const places = [];
+  const steep = [], places = [];
   for (let l = 0; l < net.weights.length; l++) {
     for (let i = 0; i < net.weights[l].length; i++) places.push([net.weights[l], i, net.weightGradients[l][i]]);
     for (let i = 0; i < net.biases[l].length; i++) places.push([net.biases[l], i, net.biasGradients[l][i]]);
   }
+  for (const p of places) if (p[2] !== 0) steep.push(p);
+  const done = new Set();
   net.clearGradients();
   const signs = () => net.sums.slice(1, -1).map((z) => z.map(Math.sign).join()).join();
   const lossOf = () => {
@@ -2182,12 +2241,15 @@ function checkGradients(net, input, label, { limit = Infinity, seed = 1 } = {}) 
     return loss;
   };
   const r = random(seed), bent = net.activation === 'relu' || net.activation === 'leaky';
-  let worst = 0, checked = 0, left = 0;
-  for (let n = 0; n < limit && places.length; n++) {
-    const pick = limit < Infinity ? r.below(places.length) : places.length - 1;
-    const [array, i, gradient] = places[pick];
-    places[pick] = places.at(-1);
-    places.pop();
+  let worst = 0, steepest = 0, checked = 0, left = 0;
+  for (let n = 0; done.size < limit && places.length; n++) {
+    const from = limit < Infinity && n % 2 && steep.length ? steep : places;
+    const pick = limit < Infinity ? r.below(from.length) : from.length - 1;
+    const place = from[pick], [array, i, gradient] = place;
+    from[pick] = from.at(-1);
+    from.pop();
+    if (done.has(place)) continue;
+    done.add(place);
     const before = array[i];
     array[i] = before + STEP;
     const up = lossOf(), signsUp = bent && signs();
@@ -2196,18 +2258,30 @@ function checkGradients(net, input, label, { limit = Infinity, seed = 1 } = {}) 
     array[i] = before;
     if (signsUp !== signsDown) { left++; continue; }
     checked++;
-    worst = Math.max(worst, Math.abs((up - down) / (2 * STEP) - gradient));
+    const slope = (up - down) / (2 * STEP);
+    steepest = Math.max(steepest, Math.abs(slope));
+    worst = Math.max(worst, Math.abs(slope - gradient));
   }
   net.forward(input);
-  return { worst, checked, left };
+  return { worst, steepest, checked, left };
 }
-return { checkGradients };
+
+/** Of `count` examples from `start` on, the one the net does worst on: there the slopes are large. */
+function unsure(net, data, start, count = 100) {
+  let worst = start % data.count, least = Infinity;
+  for (let n = 0; n < Math.min(count, data.count); n++) {
+    const i = (start + n) % data.count, chance = net.forward(example(data, i))[data.labels[i]];
+    if (chance < least) { least = chance; worst = i; }
+  }
+  return worst;
+}
+return { checkGradients, unsure };
 })();
 
 // src/app/settings.js
 const module25 = (() => {
 const { ACTIVATIONS } = module15;
-const { checkGradients } = module24;
+const { checkGradients, unsure } = module24;
 const { openNet } = module17;
 const { OPTIMISERS } = module7;
 const { example } = module9;
@@ -2230,9 +2304,14 @@ class Settings {
     byId('wiggle').addEventListener('change', () => this.#change({ wiggle: byId('wiggle').checked }));
     byId('preset').addEventListener('change', () => {
       const p = PRESETS[lab.name][byId('preset').value];
-      if (p) this.#change(p.settings);
+      if (!p) return;
+      lab.restart(p.settings);
+      this.renewed();
     });
-    byId('add-layer').addEventListener('click', () => this.#change({ hidden: [...lab.settings.hidden, lab.settings.hidden.at(-1) ?? 8] }));
+    byId('add-layer').addEventListener('click', () => {
+      this.#change({ hidden: [...lab.settings.hidden, lab.settings.hidden.at(-1) ?? 8] });
+      if (byId('add-layer').disabled) byId('layers').querySelector('li:last-child button:last-child').focus();
+    });
     byId('save').addEventListener('click', () => this.#save());
     byId('open').addEventListener('click', () => byId('file').click());
     byId('file').addEventListener('change', () => this.#open());
@@ -2279,15 +2358,17 @@ class Settings {
         button('more', '+', 'More neurons in', n >= LIMITS.neurons, () => set(i, NICE.find((v) => v > n))),
         button('remove', '×', 'Remove', false, () => this.#change({ hidden: hidden.filter((_, k) => k !== i) })));
     }));
-    if (held) (byId('layers').querySelector(`[data-key="${held}"]`) ?? byId('add-layer')).focus();
+    if (!held) return;
+    const [key, i] = held.split(' '), find = (k) => byId('layers').querySelector(`[data-key="${k} ${i}"]:not(:disabled)`);
+    (find(key) ?? find(key === 'less' ? 'more' : 'less') ?? byId('add-layer')).focus(); // at a limit, on its neighbour
   }
 
   #check() {
-    const { lab } = this, { train } = lab.data, i = lab.trainer.seen % train.count;
-    const { worst, checked } = checkGradients(lab.network.copy(), example(train, i), train.labels[i], { limit: NUDGED, seed: lab.trainer.seen + 1 });
-    write(byId('checked'), checked && Number.isFinite(worst)
-      ? `Nudged ${whole(checked)} weights and biases one by one. The largest difference between the measured slope and the calculated one was ${number(worst)}.`
-      : 'Not one slope could be measured in this net.');
+    const { lab } = this, { train } = lab.data, i = unsure(lab.network, train, lab.trainer.seen % train.count);
+    const { worst, steepest, checked } = checkGradients(lab.network.copy(), example(train, i), train.labels[i], { limit: NUDGED, seed: lab.trainer.seen + 1 });
+    write(byId('checked'), !checked || !Number.isFinite(worst) ? 'Not one slope could be measured in this net.'
+      : steepest < 1e-6 && worst < 1e-6 ? 'All slopes are next to zero here, measured and calculated, so there is nothing to compare. The net is dead or already certain.'
+      : `Nudged ${whole(checked)} weights and biases one by one. The largest difference between the measured slope and the calculated one was ${worst < 1e-6 ? 'less than a millionth' : number(worst)}. The slopes themselves go up to ${number(steepest)}.`);
   }
 
   #save() {
@@ -2330,11 +2411,15 @@ const { answerName, byId, element, percent, press, whole, write } = module11;
 const { Settings } = module25;
 const { DATA } = module18;
 
+const BROKEN = 'The numbers have run away: the steps were too large and the loss shot up. Choose a smaller size of step, then start over.';
+
 const lab = new Lab({ digits: unpackDigits(byId('digits-data').textContent), clock: () => performance.now(), seed: 1 + Math.floor(Math.random() * 1e6) });
 const say = (text) => { byId('message').hidden = !text; write(byId('message'), text); };
+/** Takes away what an earlier action had to say, unless it still holds. */
+const tidy = () => say(lab.broken ? BROKEN : '');
 const showDigit = (index) => {
   if (lab.stage) lab.pause();
-  look.strokes = [];
+  look.drop();
   lab.look({ kind: 'test', index });
 };
 
@@ -2376,8 +2461,8 @@ function renewed() {
     view.selected = null;
     view.forget();
     hover(null);
-    say('');
   }
+  tidy();
   settings.show();
   look.plane.refresh();
   neuron.refresh();
@@ -2387,10 +2472,11 @@ function renewed() {
 // ---- running
 
 byId('start').addEventListener('click', () => {
-  if (lab.running) lab.pause();
+  tidy();
+  if (lab.running && !lab.onlyOne) lab.pause();
   else { lab.onlyOne = false; lab.running = !lab.broken; }
 });
-byId('step').addEventListener('click', () => { lab.pause(); lab.oneStep(); });
+byId('step').addEventListener('click', () => { tidy(); lab.pause(); lab.oneStep(); });
 byId('restart').addEventListener('click', () => { lab.restart(); renewed(); });
 byId('speed').addEventListener('click', (e) => {
   const speed = e.target.closest('button')?.dataset.speed;
@@ -2417,8 +2503,6 @@ function choose(place) {
 byId('faces').addEventListener('change', () => { view.faces = byId('faces').checked; view.forget(); });
 
 // ---- drawing
-
-const BROKEN = 'The numbers have run away: the steps were too large and the loss shot up. Choose a smaller size of step, then start over.';
 
 function caption(signals) {
   const { stage } = lab, name = (j) => answerName(lab.name, j).toLowerCase();
@@ -2457,19 +2541,22 @@ function table() {
 
 // At rest nothing is drawn, except for a while after somebody has done something.
 const AWAKE = 3000;
-let before = null, asleepAt = AWAKE;
+let before = null, asleepAt = 0, told = null, blank = true; // told: the training whose blow-up has been announced
 const wake = () => { asleepAt = performance.now() + AWAKE; };
 for (const type of ['pointerdown', 'pointermove', 'click', 'keydown', 'change', 'toggle', 'resize']) window.addEventListener(type, wake, true);
+for (const type of ['visibilitychange', 'pageshow', 'focus']) (type === 'visibilitychange' ? document : window).addEventListener(type, wake);
 
 function frame(now) {
   requestAnimationFrame(frame);
   lab.frame(before === null ? 0 : now - before);
   before = now;
-  if (lab.running) wake();
+  if (lab.running || blank) wake(); // also when the page was opened in the background and is first seen now
+  blank = false;
   if (now > asleepAt) return;
-  if (lab.broken) say(BROKEN);
+  if (lab.broken && told !== lab.trainer) { told = lab.trainer; say(BROKEN); }
+  look.send();
   const signals = lab.signals();
-  view.draw({ network: lab.network, signals, stage: lab.stage, now });
+  view.draw({ network: lab.network, version: lab.version, signals, stage: lab.stage, now });
   look.draw(signals, now);
   neuron.draw(signals, view.selected, now);
   insight.draw(now);
@@ -2478,7 +2565,7 @@ function frame(now) {
   table();
   write(byId('caption'), caption(signals));
   write(byId('start'), lab.running && !lab.onlyOne ? 'Pause' : lab.trainer.seen ? 'Go on learning' : 'Start learning');
-  byId('start').disabled = byId('step').disabled = lab.broken;
+  byId('start').disabled = byId('step').disabled = byId('save').disabled = lab.broken;
   press(byId('speed'), (b) => b.dataset.speed === lab.speed);
 }
 

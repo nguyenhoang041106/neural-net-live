@@ -9,11 +9,15 @@ import { answerName, byId, element, percent, press, whole, write } from './page.
 import { Settings } from './settings.js';
 import { DATA } from './setup.js';
 
+const BROKEN = 'The numbers have run away: the steps were too large and the loss shot up. Choose a smaller size of step, then start over.';
+
 const lab = new Lab({ digits: unpackDigits(byId('digits-data').textContent), clock: () => performance.now(), seed: 1 + Math.floor(Math.random() * 1e6) });
 const say = (text) => { byId('message').hidden = !text; write(byId('message'), text); };
+/** Takes away what an earlier action had to say, unless it still holds. */
+const tidy = () => say(lab.broken ? BROKEN : '');
 const showDigit = (index) => {
   if (lab.stage) lab.pause();
-  look.strokes = [];
+  look.drop();
   lab.look({ kind: 'test', index });
 };
 
@@ -55,8 +59,8 @@ function renewed() {
     view.selected = null;
     view.forget();
     hover(null);
-    say('');
   }
+  tidy();
   settings.show();
   look.plane.refresh();
   neuron.refresh();
@@ -66,10 +70,11 @@ function renewed() {
 // ---- running
 
 byId('start').addEventListener('click', () => {
-  if (lab.running) lab.pause();
+  tidy();
+  if (lab.running && !lab.onlyOne) lab.pause();
   else { lab.onlyOne = false; lab.running = !lab.broken; }
 });
-byId('step').addEventListener('click', () => { lab.pause(); lab.oneStep(); });
+byId('step').addEventListener('click', () => { tidy(); lab.pause(); lab.oneStep(); });
 byId('restart').addEventListener('click', () => { lab.restart(); renewed(); });
 byId('speed').addEventListener('click', (e) => {
   const speed = e.target.closest('button')?.dataset.speed;
@@ -96,8 +101,6 @@ function choose(place) {
 byId('faces').addEventListener('change', () => { view.faces = byId('faces').checked; view.forget(); });
 
 // ---- drawing
-
-const BROKEN = 'The numbers have run away: the steps were too large and the loss shot up. Choose a smaller size of step, then start over.';
 
 function caption(signals) {
   const { stage } = lab, name = (j) => answerName(lab.name, j).toLowerCase();
@@ -136,19 +139,22 @@ function table() {
 
 // At rest nothing is drawn, except for a while after somebody has done something.
 const AWAKE = 3000;
-let before = null, asleepAt = AWAKE;
+let before = null, asleepAt = 0, told = null, blank = true; // told: the training whose blow-up has been announced
 const wake = () => { asleepAt = performance.now() + AWAKE; };
 for (const type of ['pointerdown', 'pointermove', 'click', 'keydown', 'change', 'toggle', 'resize']) window.addEventListener(type, wake, true);
+for (const type of ['visibilitychange', 'pageshow', 'focus']) (type === 'visibilitychange' ? document : window).addEventListener(type, wake);
 
 function frame(now) {
   requestAnimationFrame(frame);
   lab.frame(before === null ? 0 : now - before);
   before = now;
-  if (lab.running) wake();
+  if (lab.running || blank) wake(); // also when the page was opened in the background and is first seen now
+  blank = false;
   if (now > asleepAt) return;
-  if (lab.broken) say(BROKEN);
+  if (lab.broken && told !== lab.trainer) { told = lab.trainer; say(BROKEN); }
+  look.send();
   const signals = lab.signals();
-  view.draw({ network: lab.network, signals, stage: lab.stage, now });
+  view.draw({ network: lab.network, version: lab.version, signals, stage: lab.stage, now });
   look.draw(signals, now);
   neuron.draw(signals, view.selected, now);
   insight.draw(now);
@@ -157,7 +163,7 @@ function frame(now) {
   table();
   write(byId('caption'), caption(signals));
   write(byId('start'), lab.running && !lab.onlyOne ? 'Pause' : lab.trainer.seen ? 'Go on learning' : 'Start learning');
-  byId('start').disabled = byId('step').disabled = lab.broken;
+  byId('start').disabled = byId('step').disabled = byId('save').disabled = lab.broken;
   press(byId('speed'), (b) => b.dataset.speed === lab.speed);
 }
 

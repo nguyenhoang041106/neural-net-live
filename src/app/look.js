@@ -19,7 +19,7 @@ export class Look {
       try { canvas.setPointerCapture(e.pointerId); } catch { /* the pen is already gone */ }
       this.pen = e.pointerId;
       if (this.isDigits) {
-        if (lab.chosen?.kind !== 'drawing') this.strokes = [];
+        if (lab.chosen?.kind !== 'drawing' && !this.unsent) this.strokes = [];
         this.strokes.push([]);
       }
       this.#mark(e);
@@ -30,9 +30,13 @@ export class Look {
       this.#mark(e);
     });
     for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(end, (e) => { if (e.pointerId === this.pen) this.pen = null; });
-    byId('clear').addEventListener('click', () => { this.strokes = []; lab.look(null); });
+    byId('clear').addEventListener('click', () => {
+      this.drop();
+      if (lab.stage) lab.pause();
+      lab.look(null);
+    });
     byId('next').addEventListener('click', () => {
-      this.strokes = [];
+      this.drop();
       if (lab.stage) lab.pause();
       lab.look({ kind: 'test', index: Math.floor(Math.random() * lab.data.test.count) });
     });
@@ -40,10 +44,22 @@ export class Look {
 
   get isDigits() { return this.lab.name === 'digits'; }
 
-  /** To be called for new data. */
-  reset() {
+  /** Forgets the drawing, also one that is just being made. */
+  drop() {
     this.strokes = [];
     this.pen = null;
+    this.unsent = false;
+  }
+
+  /** Hands a changed drawing to the net, once for each picture however often the pen has moved. */
+  send() {
+    if (this.unsent) this.lab.look({ kind: 'drawing', input: digitFromStrokes(this.strokes) });
+    this.unsent = false;
+  }
+
+  /** To be called for new data. */
+  reset() {
+    this.drop();
     this.plane.refresh();
     const { lab } = this;
     write(byId('look-title'), this.isDigits ? 'Draw a digit' : 'The square');
@@ -67,12 +83,12 @@ export class Look {
     const stroke = this.strokes.at(-1), before = stroke.at(-1);
     if (before && Math.hypot(p.x - before.x, p.y - before.y) < 0.004) return;
     stroke.push(p);
-    this.lab.look({ kind: 'drawing', input: digitFromStrokes(this.strokes) });
+    this.unsent = true;
   }
 
   draw(signals, now) {
     const { lab } = this, chances = signals.activations.at(-1), { label, kind } = signals;
-    if (!this.isDigits) this.plane.draw({ network: lab.network, data: lab.data.train, point: signals.activations[0], now });
+    if (!this.isDigits) this.plane.draw({ network: lab.network, version: lab.version, data: lab.data.train, point: signals.activations[0], now });
     else if (kind === 'drawing') this.#drawStrokes();
     else this.#drawDigit(signals.activations[0]);
 

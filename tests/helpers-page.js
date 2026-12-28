@@ -12,14 +12,14 @@ const small = all.replace(OUTER, (_, a, b) => `${a}\n${fewDigitsText}\n${b}`);
  * test moves. jsdom runs the page but does not lay it out, so the canvases get
  * a size here. Unless `full`, the page holds 640 digits instead of 12,000.
  */
-export function openPage({ sizes = {}, full = false, dice = 0.37, sharp = 1 } = {}) {
+export function openPage({ sizes = {}, full = false, dice = 0.37, sharp = 1, first = 0 } = {}) {
   const boxes = { view: [720, 460], pad: [280, 280], accuracy: [340, 150], losses: [340, 150], ...sizes };
   const errors = [], downloads = [], loads = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', (e) => errors.push(e));
   virtualConsole.on('error', (e) => errors.push(e));
   const surfaces = new WeakMap();
-  let next = null, now = 0, spent = 0;
+  let next = null, now = 0, spent = 0, made = 0;
   const { window } = new JSDOM(full ? all : small, {
     runScripts: 'dangerously', url: 'file:///C:/Users/x/neural-net.html', virtualConsole,
     beforeParse(w) {
@@ -28,7 +28,8 @@ export function openPage({ sizes = {}, full = false, dice = 0.37, sharp = 1 } = 
         if (!s || s.width !== this.width || s.height !== this.height) {
           s = createCanvas(this.width, this.height);
           surfaces.set(this, s);
-          const ctx = s.getContext('2d'), draw = ctx.drawImage.bind(ctx);
+          const ctx = s.getContext('2d'), draw = ctx.drawImage.bind(ctx), put = ctx.putImageData.bind(ctx);
+          ctx.putImageData = (...all) => { made++; put(...all); };
           ctx.drawImage = (image, ...rest) => draw(surfaces.get(image) || image, ...rest);
         }
         return s.getContext('2d');
@@ -52,7 +53,7 @@ export function openPage({ sizes = {}, full = false, dice = 0.37, sharp = 1 } = 
   });
   const $ = (id) => window.document.getElementById(id);
   const tick = (ms = 16) => { now += ms; spent = 0; const f = next; next = null; f(now); };
-  tick(0);
+  tick(first);
   const page = {
     window, $, errors, downloads, loads, tick,
     all: (selector) => [...window.document.querySelectorAll(selector)],
@@ -88,6 +89,8 @@ export function openPage({ sizes = {}, full = false, dice = 0.37, sharp = 1 } = 
       tick();
     },
     message: () => ($('message').hidden ? '' : page.text('message')),
+    /** Counts how often a small picture is made dot by dot from now on. */
+    countDots: () => { const from = made; return () => made - from; },
     picture: (id) => surfaces.get($(id)),
     pictureOf: (canvas) => surfaces.get(canvas),
     resize: (id, width, height) => { boxes[id] = [width, height]; window.dispatchEvent(new window.Event('resize')); tick(); },

@@ -20,8 +20,8 @@ button, select {
 }
 button:hover:not(:disabled), select:hover { border-color: #777; }
 button:disabled { opacity: 0.45; cursor: default; }
-button.main { background: #1c6fca; border-color: #1c6fca; font-weight: 600; min-width: 130px; }
-button.main:hover { background: #2a7dd8; }
+button.main { background: #1c6fca; border-color: #1c6fca; color: #ffffff; font-weight: 600; min-width: 130px; }
+button.main:hover { background: #1761b3; }
 :focus-visible { outline: 2px solid #8fc1f7; outline-offset: 2px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -30,7 +30,7 @@ button.main:hover { background: #2a7dd8; }
 
 #top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 12px 16px; }
 #top a { margin-left: auto; }
-#message { margin: 0 16px 12px; padding: 10px 14px; border: 1px solid #fbb315; border-radius: 8px; background: #2b2412; }
+#message { position: sticky; top: 8px; z-index: 1; margin: 0 16px 12px; padding: 10px 14px; border: 1px solid #fbb315; border-radius: 8px; background: #2b2412; }
 
 main { display: grid; gap: 12px; padding: 0 16px; grid-template-columns: minmax(0, 1fr); }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -50,7 +50,8 @@ canvas { display: block; }
 .key i.train, .key i.test { width: 14px; height: 3px; border-radius: 2px; }
 .key i.test { background: var(--orange); }
 
-#pad { width: 100%; max-width: 280px; aspect-ratio: 1; align-self: center; border-radius: 8px; border: 1px solid var(--axis); background: #0b0b0b; touch-action: none; cursor: crosshair; }
+#pad { width: 100%; max-width: 280px; aspect-ratio: 1; align-self: center; border-radius: 8px; outline: 1px solid var(--axis); background: #0b0b0b; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#pad:focus-visible { outline: 2px solid #8fc1f7; }
 #look-note { min-height: 2.9em; }
 #answer { font-size: 17px; font-weight: 600; min-height: 1.45em; }
 #chances { list-style: none; padding: 0; display: grid; gap: 3px; }

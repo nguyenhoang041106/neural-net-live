@@ -2,6 +2,7 @@ import { ACTIVATIONS } from './activations.js';
 import { Network } from './network.js';
 
 const FORMAT = 'neural-net', VERSION = 1, MOST_LAYERS = 12, MOST_NEURONS = 2000;
+const LARGEST = 1e6; // no weight of a net that works comes near it
 
 /** The net as plain data for a file, every number exact. */
 export function packNet(network, { data, settings, seen }) {
@@ -24,15 +25,17 @@ export function openNet(text) {
     && typeof activation === 'string' && Object.hasOwn(ACTIVATIONS, activation)
     && [weights, biases].every((list) => Array.isArray(list) && list.length === sizes.length - 1);
   if (!sound) throw new Error('This file is damaged: its layers make no net.');
+  // Everything is read and counted before a net is built, so that a small file cannot ask for a huge one.
+  const read = (list, count) => list.map((text, l) => {
+    const values = fromBase64(text);
+    if (values?.length !== count(l) || !values.every((v) => Math.abs(v) <= LARGEST)) throw new Error('This file is damaged: some of its weights are missing or impossible.');
+    return values;
+  });
+  const all = [read(weights, (l) => sizes[l] * sizes[l + 1]), read(biases, (l) => sizes[l + 1])];
   const network = new Network({ sizes, activation, seed: 1 });
-  for (const [into, from] of [[network.weights, weights], [network.biases, biases]]) {
-    into.forEach((array, l) => {
-      const values = fromBase64(from[l]);
-      if (values?.length !== array.length || !values.every(Number.isFinite)) throw new Error('This file is damaged: some of its weights are missing.');
-      array.set(values);
-    });
-  }
-  return { network, data: file.data, settings: file.settings, seen: Number.isFinite(file.seen) ? file.seen : 0 };
+  network.weights.forEach((array, l) => array.set(all[0][l]));
+  network.biases.forEach((array, l) => array.set(all[1][l]));
+  return { network, data: file.data, settings: file.settings, seen: Number.isSafeInteger(file.seen) && file.seen >= 0 ? file.seen : 0 };
 }
 
 function toBase64(array) {

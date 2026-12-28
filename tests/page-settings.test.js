@@ -133,9 +133,10 @@ test('the check of the backpropagation finds next to no difference, and changes 
   learn(p, 10);
   const was = [p.text('loss'), p.text('answer')];
   p.press('check');
-  const [, count, worst] = p.text('checked').match(/^Nudged (\d+) weights .* was (.*)\.$/);
+  const [, count, worst, steep] = p.text('checked').match(/^Nudged (\d+) weights .* was (.*?)\. The slopes themselves go up to (.*)\.$/);
   assert.ok(count > 200 && count <= 300);
-  assert.ok(worst === '0' || Number(worst.replace('−', '-')) < 1e-5, worst);
+  assert.ok(worst === 'less than a millionth' || Number(worst.replace('−', '-')) < 1e-5, worst);
+  assert.ok(Number(steep) > 0.01, steep);
   assert.deepEqual([p.text('loss'), p.text('answer')], was);
 });
 

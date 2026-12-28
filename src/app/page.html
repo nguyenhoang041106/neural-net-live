@@ -52,7 +52,7 @@
     <label>Examples per step <select id="batch"></select></label>
     <label>Weight decay <select id="decay"></select></label>
     <label id="wiggle-line" class="check"><input id="wiggle" type="checkbox"> Turn, shift and stretch the digits a little each time</label>
-    <p class="small">A new shape or activation starts a new net. The rest can change while it learns.</p>
+    <p class="small">A preset, a new shape or another activation starts a new net. The rest can change while it learns.</p>
     <h3>Keep it</h3>
     <div class="buttons">
       <button id="save" type="button">Save net</button>
@@ -70,7 +70,7 @@
       <label class="check"><input id="faces" type="checkbox"> <span id="faces-text"></span></label>
     </div>
     <p id="caption"></p>
-    <canvas id="view" tabindex="0" role="img" aria-describedby="keys"></canvas>
+    <canvas id="view" tabindex="0" role="application" aria-label="The net with its neurons. The arrow keys choose one, Escape lets it go." aria-describedby="caption"></canvas>
     <p id="keys" class="small">Press a neuron to look inside, or use the arrow keys. <span class="key"><i class="plus"></i>positive</span> <span class="key"><i class="minus"></i>negative</span> <span class="key"><i class="blame"></i>blame, in slow motion</span></p>
   </section>
 
@@ -107,7 +107,7 @@
   </section>
 
   <section id="neuron" class="card" aria-labelledby="neuron-title">
-    <h2 id="neuron-title">Inside a neuron</h2>
+    <h2 id="neuron-title" aria-live="polite">Inside a neuron</h2>
     <div id="neuron-body"></div>
   </section>
 
@@ -141,7 +141,7 @@
   <p>The last layer has one neuron for each possible answer. Its sums are turned into shares that add up to 100% (softmax). The loss is small when the right answer had a large share and grows quickly when the net was sure of a wrong one.</p>
   <h3>Backpropagation</h3>
   <p>For every weight the net works out how the loss would change if that weight were a little larger. It begins at the output, where the error is known, and passes the blame back layer by layer, each time through the same weights the signal came along. Then every weight moves a small step in the direction that lowers the loss.</p>
-  <p><b>Test the backpropagation</b> checks this without trusting it: it nudges some weights up and down, measures the loss each time, and compares the measured slope with the calculated one.</p>
+  <p><b>Test the backpropagation</b> checks this without trusting it: it nudges some weights up and down, measures the loss each time, and compares the measured slope with the calculated one. It takes an example the net is unsure of, because where it is certain all slopes are next to zero.</p>
   <h3>Training and unseen</h3>
   <p>A net can learn its examples by heart without understanding them. So a part of the data is kept back and only used for measuring. If the blue line keeps improving and the orange one does not, the net is learning by heart. Weight decay, and turning and shifting the digits, work against that.</p>
   <h3>What is simplified</h3>

@@ -28,6 +28,13 @@ export function heat(v) {
 }
 export const css = ([r, g, b]) => `rgb(${r},${g},${b})`;
 
+const light = (rgb) => rgb.reduce((sum, v, i) => {
+  v /= 255;
+  return sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+}, 0);
+/** Black or white, whichever reads better on this colour. */
+export const inkOn = (rgb) => (light(rgb) > 0.18 ? '#000000' : '#ffffff');
+
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 /** Matches the canvas to its place on the page and gives a context that counts in CSS pixels. */

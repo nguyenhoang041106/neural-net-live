@@ -8,7 +8,7 @@ import { cleanSettings, DATA, LIMITS, suitableRate } from './setup.js';
 
 const STEPS_A_SECOND = 60;
 const LATE = 100;              // ms; a frame that comes later than this counts as this late
-const FAST_BUDGET = 20;        // ms of training in a frame at full speed
+const BUDGET = 20;             // ms of training in a frame, whatever the speed
 const MEASURE = { budget: 4, chunk: 50, train: 1000, apart: 10 }; // apart: steps between two measurements
 const LONGEST_COURSE = 400;
 const TURN = 900;              // ms an example is shown
@@ -32,7 +32,8 @@ export class Lab {
     this.#start(this.#newNet());
   }
 
-  restart() {
+  restart(settings = this.settings) {
+    this.settings = cleanSettings(this.name, settings);
     this.seed++;
     this.#start(this.#newNet());
   }
@@ -64,7 +65,7 @@ export class Lab {
     this.trainer = new Trainer({ network, data: this.data.train, seed: this.seed, rate, batch, decay, optimiser, change: this.#wiggler() });
     this.trainer.seen = seen;
     this.stage = null;
-    this.onlyOne = false;
+    if (this.onlyOne) this.running = this.onlyOne = false;
     this.owed = 0;
     this.history = [];
     this.measuring = null;
@@ -73,6 +74,8 @@ export class Lab {
   }
 
   get broken() { return this.trainer.broken; }
+  /** Changes whenever the net does. */
+  get version() { return `${this.seed} ${this.trainer.steps} ${this.trainer.seen}`; }
   get latest() { return this.history.at(-1); }
 
   pause() {
@@ -94,26 +97,32 @@ export class Lab {
     if (this.speed === 'slow' || this.onlyOne) this.#slowly(dt);
     else {
       this.finishStep();
+      const end = this.clock() + BUDGET;
       if (this.speed === 'fast') {
-        const end = this.clock() + FAST_BUDGET;
         do this.trainer.step(); while (this.clock() < end && !this.broken);
       } else {
         this.owed += (dt / 1000) * STEPS_A_SECOND;
-        for (; this.owed >= 1 - 1e-6 && !this.broken; this.owed--) this.trainer.step();
+        for (; this.owed >= 1 - 1e-6 && !this.broken; this.owed--) {
+          this.trainer.step();
+          if (this.clock() >= end) this.owed = 1; // a net too large for this speed simply learns slower
+        }
       }
       this.#measureSome();
       this.#takeTurns(dt);
     }
-    if (this.broken) { this.running = this.onlyOne = false; this.stage = null; }
+    if (this.broken) { this.running = this.onlyOne = false; this.stage = null; this.measureAll(); }
+  }
+
+  #beginStep() {
+    this.trainer.findSlopes();
+    if (this.broken) return;
+    this.stage = { name: STAGES[0][0], at: 0, number: 0 };
+    this.moment = this.#snapshot({ kind: 'training', index: this.trainer.used.at(-1) });
   }
 
   #slowly(dt) {
-    if (!this.stage) {
-      this.trainer.findSlopes();
-      if (this.broken) return;
-      this.stage = { name: STAGES[0][0], at: 0, number: 0 };
-      this.moment = this.#snapshot({ kind: 'training', index: this.trainer.used.at(-1) });
-    }
+    if (!this.stage) this.#beginStep();
+    if (this.broken) return;
     const s = this.stage;
     s.at += dt / STAGES[s.number][1];
     if (s.at < 1) return;
@@ -125,12 +134,18 @@ export class Lab {
     this.stage = null;
     this.measureAll();
     if (this.onlyOne) this.running = this.onlyOne = false;
+    else this.#beginStep();
   }
 
   /** Completes a step that slow motion has begun. */
   finishStep() {
-    if (this.stage && this.stage.name !== 'change') this.trainer.changeWeights();
+    if (!this.stage) return;
+    if (this.stage.name !== 'change') this.trainer.changeWeights();
     this.stage = null;
+    if (this.onlyOne) {
+      this.running = this.onlyOne = false;
+      this.measureAll();
+    }
   }
 
   // ---- measuring
@@ -138,9 +153,9 @@ export class Lab {
   /** Measures at once, so that the numbers belong to the net exactly as it is. */
   measureAll() {
     this.measuring = null;
-    if (this.broken) return;
     const { train, test } = this.data;
-    this.#note(evaluate(this.network, train, 0, Math.min(MEASURE.train, train.count)), evaluate(this.network, test));
+    const a = evaluate(this.network, train, 0, Math.min(MEASURE.train, train.count)), b = evaluate(this.network, test);
+    if (Number.isFinite(a.loss + b.loss)) this.#note(a, b);
   }
 
   /** Measures a little in every frame, while the training goes on. */

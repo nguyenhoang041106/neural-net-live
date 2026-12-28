@@ -30,8 +30,8 @@ export const PRESETS = {
     { name: 'Large', settings: from('digits', { hidden: [128, 64], rate: 0.001 }), note: 'Reads about 1 in 100 more than the usual net, and each round takes almost three times as long.' },
     { name: 'No hidden layer', settings: from('digits', { hidden: [] }), note: 'Each answer weighs the dots directly. Levels off at about 90%.' },
     { name: 'As in the 1980s', settings: from('digits', { hidden: [32], activation: 'sigmoid', optimiser: 'sgd', rate: 0.5, batch: 10, wiggle: false }), note: 'One layer of sigmoid neurons and plain descent. Still works.' },
-    { name: 'Deep and narrow', settings: from('digits', { hidden: [12, 12, 12, 12, 12] }), note: 'Five thin layers. All a digit has to say must pass through 12 neurons, five times. Below 90% after ten rounds.' },
-    { name: 'Steps far too large', settings: from('digits', { rate: 0.1 }), note: 'Watch the loss jump about, and most neurons go dark for good.' },
+    { name: 'Deep and narrow', settings: from('digits', { hidden: [12, 12, 12, 12, 12] }), note: 'Five thin layers. All a digit has to say must pass through 12 neurons, five times. About 89% after ten rounds.' },
+    { name: 'Steps far too large', settings: from('digits', { rate: 0.1 }), note: 'Watch the loss jump about, and most neurons go dark. Going back to small steps does not wake them; a new net does.' },
   ],
   xor: [
     { name: 'Usual', settings: from('xor'), note: 'Four hidden neurons are enough to split the square into quarters.' },
@@ -50,13 +50,13 @@ export const PRESETS = {
   spirals: [
     { name: 'Usual', settings: from('spirals'), note: 'The hardest of the toys. Two layers of 16 neurons get it in 1,000 to 3,000 steps.' },
     line('spirals'),
-    { name: 'The same with tanh', settings: from('spirals', { activation: 'tanh' }), note: 'Only the activation differs, yet it stays at about 70%, even after 10,000 steps.' },
+    { name: 'The same with tanh', settings: from('spirals', { activation: 'tanh' }), note: 'Only the activation differs, yet it almost always stays at about 70%, even after 10,000 steps.' },
     { name: 'One wide layer', settings: from('spirals', { hidden: [64] }), note: 'More neurons, but no second layer to combine them. Gets there too, only later.' },
   ],
   arms: [
     { name: 'Usual', settings: from('arms'), note: 'Three colours, three outputs.' },
     line('arms'),
-    { name: 'Small', settings: from('arms', { hidden: [6] }), note: 'Too few neurons for all the bends: about 2 in 3 right.' },
+    { name: 'Small', settings: from('arms', { hidden: [6] }), note: 'Too few neurons for all the bends: about 2 in 3 right at first, 3 in 4 after long training.' },
   ],
 };
 

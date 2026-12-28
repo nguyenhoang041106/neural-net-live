@@ -55,11 +55,12 @@ A round of the usual net took 0.6 seconds of computing. In the page it takes lon
 
 ## How it was checked
 
-- After 25 training steps, every weight and bias agrees with the same net in JAX and Optax to nine decimals, for four activations, three learning methods and weight decay (`tools/reference.py`).
+- After 25 training steps of a small net (3 inputs, layers of 5 and 4, 3 answers), every weight and bias agrees with JAX and Optax to nine decimals, for four activations, three learning methods and weight decay (`tools/reference.py`).
 - The calculated slopes agree with slopes measured by nudging the weights.
 - The digits in the page are the MNIST digits, by fingerprints made from the original files with NumPy.
 - scikit-learn trained the same net on the same digits to about the same accuracy.
 - Ten digits drawn as pen strokes, in many sizes and slants, go through the drawing pad and are read.
+- Two fresh reviewers tried to break the finished page. They found no mistake in the maths, but some twenty weak spots around it; those are fixed and have tests.
 - The whole page runs in tests: every button, preset and chart, saving and opening, wrong files, and training that blows up.
 
 **Not checked:** the page has not been opened in a real browser. The tests run it in jsdom, which has no layout, and the layout was looked at with a document renderer at computer and phone widths. How smooth it runs and how drawing with a mouse or finger feels has to be tried.
@@ -68,8 +69,10 @@ A round of the usual net took 0.6 seconds of computing. In the page it takes lon
 
 - Only fully connected layers. Good image readers also use layers that look at small patches.
 - 10,000 of MNIST's 60,000 training digits and 2,000 of its 10,000 test digits, with 16 shades of grey.
+- The loss chart leaves out the highest twentieth of its values, so a wild start is cut off at the top. The table has all numbers.
 - At most 420 lines are drawn between two layers, though all weights are used.
-- It learns on the page's main thread, in short slices between two pictures, so it stops while the tab is hidden.
+- It learns on the page's main thread, in short slices between two pictures, so it stops while the tab is hidden. With the largest nets one step takes longer than a slice and the picture is less smooth.
+- A saved net holds the weights and settings, not the memory of Adam or Momentum. Learning goes on from a file with a slightly different path.
 - The net only knows digits: anything else you draw is called a digit too.
 
 ## For developers

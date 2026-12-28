@@ -1,5 +1,5 @@
 import { ACTIVATIONS } from '../net/activations.js';
-import { checkGradients } from '../net/gradient-check.js';
+import { checkGradients, unsure } from '../net/gradient-check.js';
 import { openNet } from '../net/file.js';
 import { OPTIMISERS } from '../net/optimiser.js';
 import { example } from '../net/trainer.js';
@@ -22,9 +22,14 @@ export class Settings {
     byId('wiggle').addEventListener('change', () => this.#change({ wiggle: byId('wiggle').checked }));
     byId('preset').addEventListener('change', () => {
       const p = PRESETS[lab.name][byId('preset').value];
-      if (p) this.#change(p.settings);
+      if (!p) return;
+      lab.restart(p.settings);
+      this.renewed();
     });
-    byId('add-layer').addEventListener('click', () => this.#change({ hidden: [...lab.settings.hidden, lab.settings.hidden.at(-1) ?? 8] }));
+    byId('add-layer').addEventListener('click', () => {
+      this.#change({ hidden: [...lab.settings.hidden, lab.settings.hidden.at(-1) ?? 8] });
+      if (byId('add-layer').disabled) byId('layers').querySelector('li:last-child button:last-child').focus();
+    });
     byId('save').addEventListener('click', () => this.#save());
     byId('open').addEventListener('click', () => byId('file').click());
     byId('file').addEventListener('change', () => this.#open());
@@ -71,15 +76,17 @@ export class Settings {
         button('more', '+', 'More neurons in', n >= LIMITS.neurons, () => set(i, NICE.find((v) => v > n))),
         button('remove', '×', 'Remove', false, () => this.#change({ hidden: hidden.filter((_, k) => k !== i) })));
     }));
-    if (held) (byId('layers').querySelector(`[data-key="${held}"]`) ?? byId('add-layer')).focus();
+    if (!held) return;
+    const [key, i] = held.split(' '), find = (k) => byId('layers').querySelector(`[data-key="${k} ${i}"]:not(:disabled)`);
+    (find(key) ?? find(key === 'less' ? 'more' : 'less') ?? byId('add-layer')).focus(); // at a limit, on its neighbour
   }
 
   #check() {
-    const { lab } = this, { train } = lab.data, i = lab.trainer.seen % train.count;
-    const { worst, checked } = checkGradients(lab.network.copy(), example(train, i), train.labels[i], { limit: NUDGED, seed: lab.trainer.seen + 1 });
-    write(byId('checked'), checked && Number.isFinite(worst)
-      ? `Nudged ${whole(checked)} weights and biases one by one. The largest difference between the measured slope and the calculated one was ${number(worst)}.`
-      : 'Not one slope could be measured in this net.');
+    const { lab } = this, { train } = lab.data, i = unsure(lab.network, train, lab.trainer.seen % train.count);
+    const { worst, steepest, checked } = checkGradients(lab.network.copy(), example(train, i), train.labels[i], { limit: NUDGED, seed: lab.trainer.seen + 1 });
+    write(byId('checked'), !checked || !Number.isFinite(worst) ? 'Not one slope could be measured in this net.'
+      : steepest < 1e-6 && worst < 1e-6 ? 'All slopes are next to zero here, measured and calculated, so there is nothing to compare. The net is dead or already certain.'
+      : `Nudged ${whole(checked)} weights and biases one by one. The largest difference between the measured slope and the calculated one was ${worst < 1e-6 ? 'less than a millionth' : number(worst)}. The slopes themselves go up to ${number(steepest)}.`);
   }
 
   #save() {

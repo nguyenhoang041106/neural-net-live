@@ -9,7 +9,7 @@ export class Plane {
     this.canvas = canvas;
     this.refresh();
   }
-  refresh() { this.drawn = -Infinity; }
+  refresh() { this.drawn = -Infinity; this.version = null; }
 
   /** Where on the square something was pressed. */
   at(event) {
@@ -17,8 +17,9 @@ export class Plane {
     return [limit(((event.clientX - box.left) / box.width * 2 - 1) * REACH), limit((1 - (event.clientY - box.top) / box.height * 2) * REACH)];
   }
 
-  draw({ network, data, point, now }) {
-    if (now - this.drawn >= 120) {
+  draw({ network, version, data, point, now }) {
+    if (version !== this.version && now - this.drawn >= 120) {
+      this.version = version;
       this.drawn = now;
       // A large net takes long for 4,096 places, so it gets a coarser picture.
       const SIDE = network.weights.reduce((n, w) => n + w.length, 0) > 5000 ? 32 : 64;
