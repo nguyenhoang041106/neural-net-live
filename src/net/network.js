@@ -114,6 +114,14 @@ export class Network {
     for (const g of this.biasGradients) g.fill(0);
   }
 
+  /** A net of its own with the same weights. */
+  copy() {
+    const other = new Network({ sizes: this.sizes, activation: this.activation, seed: 1 });
+    this.weights.forEach((w, l) => other.weights[l].set(w));
+    this.biases.forEach((b, l) => other.biases[l].set(b));
+    return other;
+  }
+
   /** How many weights and biases there are. */
   get size() {
     return this.weights.reduce((t, w) => t + w.length, 0) + this.biases.reduce((t, b) => t + b.length, 0);
