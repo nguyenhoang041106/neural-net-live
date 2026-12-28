@@ -20,7 +20,7 @@ export const TOYS = {
     },
   },
   moons: {
-    name: 'Moons', classes: 2, usual: usual([6]),
+    name: 'Moons', classes: 2, usual: usual([8], { activation: 'relu' }),
     point(label, t) {
       const angle = Math.PI * t, x = Math.cos(angle), y = Math.sin(angle);
       return label ? [0.3 + 0.6 * x, 0.18 - 0.6 * y] : [-0.3 + 0.6 * x, -0.18 + 0.6 * y];

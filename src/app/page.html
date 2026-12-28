@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Neural net from scratch</title>
+<style>
+/* STYLE */
+</style>
+</head>
+<body>
+<header id="top">
+  <h1>Neural net from scratch</h1>
+  <div id="data" class="tabs" role="group" aria-label="What the net learns"></div>
+  <a href="#guide">How it works</a>
+</header>
+<p id="message" role="alert" hidden></p>
+<main>
+  <section id="run" class="card" aria-label="Training">
+    <div class="buttons">
+      <button id="start" class="main" type="button">Start learning</button>
+      <button id="step" type="button" title="Shows one training step in slow motion">One step</button>
+      <button id="restart" type="button" title="Throws away what the net has learned">Start over</button>
+    </div>
+    <div id="speed" class="tabs" role="group" aria-label="Speed">
+      <button type="button" data-speed="slow">Slow motion</button>
+      <button type="button" data-speed="normal">Normal</button>
+      <button type="button" data-speed="fast">Fastest</button>
+    </div>
+    <dl id="tiles">
+      <div><dt>Unseen right</dt><dd id="right"></dd></div>
+      <div><dt>Loss</dt><dd id="loss"></dd></div>
+      <div><dt>Examples seen</dt><dd id="seen"></dd></div>
+      <div><dt>Rounds</dt><dd id="rounds" title="How often it has gone through all its examples"></dd></div>
+    </dl>
+  </section>
+
+  <section id="settings" class="card" aria-labelledby="settings-title">
+    <h2 id="settings-title">The net</h2>
+    <label>Preset <select id="preset"></select></label>
+    <p id="preset-note" class="small"></p>
+    <h3>Hidden layers</h3>
+    <ol id="layers"></ol>
+    <button id="add-layer" type="button">Add a layer</button>
+    <p id="size" class="small"></p>
+    <label>Activation <select id="activation"></select></label>
+    <h3>How it learns</h3>
+    <label>Method <select id="optimiser"></select></label>
+    <label>Size of a step <select id="rate"></select></label>
+    <label>Examples per step <select id="batch"></select></label>
+    <label>Weight decay <select id="decay"></select></label>
+    <label id="wiggle-line" class="check"><input id="wiggle" type="checkbox"> Turn, shift and stretch the digits a little each time</label>
+    <p class="small">A new shape or activation starts a new net. The rest can change while it learns.</p>
+    <h3>Keep it</h3>
+    <div class="buttons">
+      <button id="save" type="button">Save net</button>
+      <button id="open" type="button">Open net</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <h3>Check the maths</h3>
+    <button id="check" type="button">Test the backpropagation</button>
+    <p id="checked" class="small" role="status"></p>
+  </section>
+
+  <section id="net" class="card" aria-labelledby="net-title">
+    <div class="line">
+      <h2 id="net-title">What the net is thinking</h2>
+      <label class="check"><input id="faces" type="checkbox"> <span id="faces-text"></span></label>
+    </div>
+    <p id="caption"></p>
+    <canvas id="view" tabindex="0" role="img" aria-describedby="keys"></canvas>
+    <p id="keys" class="small">Press a neuron to look inside, or use the arrow keys. <span class="key"><i class="plus"></i>positive</span> <span class="key"><i class="minus"></i>negative</span> <span class="key"><i class="blame"></i>blame, in slow motion</span></p>
+  </section>
+
+  <section id="look" class="card" aria-labelledby="look-title">
+    <h2 id="look-title"></h2>
+    <canvas id="pad"></canvas>
+    <p id="look-note" class="small"></p>
+    <div class="buttons">
+      <button id="next" type="button">Another unseen one</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <p id="answer"></p>
+    <ol id="chances" aria-label="How sure the net is of each answer"></ol>
+  </section>
+
+  <section id="charts" class="card" aria-labelledby="charts-title">
+    <h2 id="charts-title">How it is getting on</h2>
+    <div class="pair">
+      <figure>
+        <figcaption>Right answers</figcaption>
+        <p class="legend"><span class="key"><i class="train"></i>training <b id="accuracy-train"></b></span> <span class="key"><i class="test"></i>unseen <b id="accuracy-test"></b></span></p>
+        <canvas id="accuracy" role="img" aria-label="Share of right answers over the examples seen. The numbers are in the table below."></canvas>
+      </figure>
+      <figure>
+        <figcaption>Loss: how wrong it is, on average</figcaption>
+        <p class="legend"><span class="key"><i class="train"></i>training <b id="loss-train"></b></span> <span class="key"><i class="test"></i>unseen <b id="loss-test"></b></span></p>
+        <canvas id="losses" role="img" aria-label="Loss over the examples seen. The numbers are in the table below."></canvas>
+      </figure>
+    </div>
+    <p id="where" class="small"></p>
+    <details id="numbers"><summary>As a table</summary>
+      <table><thead><tr><th>Examples seen</th><th>Right, training</th><th>Right, unseen</th><th>Loss, training</th><th>Loss, unseen</th></tr></thead><tbody id="rows"></tbody></table>
+    </details>
+  </section>
+
+  <section id="neuron" class="card" aria-labelledby="neuron-title">
+    <h2 id="neuron-title">Inside a neuron</h2>
+    <div id="neuron-body"></div>
+  </section>
+
+  <section id="insight" class="card" aria-labelledby="insight-title">
+    <div class="line">
+      <h2 id="insight-title">What it has understood</h2>
+      <div id="insight-tabs" class="tabs" role="group" aria-label="View">
+        <button type="button" data-tab="wrong">Its mistakes</button>
+        <button type="button" data-tab="mixed">Mix-ups</button>
+        <button type="button" data-tab="imagined">What it imagines</button>
+      </div>
+    </div>
+    <p id="insight-note" class="small"></p>
+    <div id="insight-body"></div>
+  </section>
+</main>
+
+<article id="guide" aria-labelledby="guide-title">
+  <h2 id="guide-title">How it works</h2>
+  <p>Everything on this page is done by a small neural network that starts out knowing nothing. Its weights are random numbers. It is shown examples with the right answer, and after every few of them it changes its weights so that it would have been a little less wrong.</p>
+  <h3>Try this first</h3>
+  <ol>
+    <li>Press <b>Start learning</b>. The net sees 10,000 handwritten digits per round. After one round it usually reads about nine in ten of the 2,000 it has never seen.</li>
+    <li>Draw a digit in the square. The net answers while you draw.</li>
+    <li>Press <b>One step</b> to see a single training step slowly: the signal runs forward, the answer is compared, the error runs back and the weights change.</li>
+    <li>Choose <b>XOR</b> or <b>Two spirals</b> at the top. Here the net sorts points in a square, and you can see the border it draws while it learns.</li>
+  </ol>
+  <h3>A neuron</h3>
+  <p>A neuron multiplies every value that reaches it by a weight, adds the products and its own bias, and sends the sum through a simple curve, the activation. Blue is a positive number and red a negative one; the brighter, the further from zero. A blue line pushes the next neuron up, a red one holds it down.</p>
+  <h3>The answer</h3>
+  <p>The last layer has one neuron for each possible answer. Its sums are turned into shares that add up to 100% (softmax). The loss is small when the right answer had a large share and grows quickly when the net was sure of a wrong one.</p>
+  <h3>Backpropagation</h3>
+  <p>For every weight the net works out how the loss would change if that weight were a little larger. It begins at the output, where the error is known, and passes the blame back layer by layer, each time through the same weights the signal came along. Then every weight moves a small step in the direction that lowers the loss.</p>
+  <p><b>Test the backpropagation</b> checks this without trusting it: it nudges some weights up and down, measures the loss each time, and compares the measured slope with the calculated one.</p>
+  <h3>Training and unseen</h3>
+  <p>A net can learn its examples by heart without understanding them. So a part of the data is kept back and only used for measuring. If the blue line keeps improving and the orange one does not, the net is learning by heart. Weight decay, and turning and shifting the digits, work against that.</p>
+  <h3>What is simplified</h3>
+  <ul>
+    <li>The net has only fully connected layers. Good image readers also have layers that look at small patches, and make far fewer mistakes.</li>
+    <li>It learns from 10,000 of the 60,000 training digits of MNIST, with 16 shades of grey, so that the page stays small.</li>
+    <li>Only the strongest weights are drawn, at most 420 between two layers. All of them are used.</li>
+    <li>It knows only digits. Draw a cat, and it will still say a number, sometimes with great confidence.</li>
+  </ul>
+  <p class="small">Digits: MNIST database by Yann LeCun, Corinna Cortes and Christopher J.C. Burges. This page works without the internet and sends nothing anywhere.</p>
+  <p><a href="#top">Back to the top</a></p>
+</article>
+<script type="text/plain" id="digits-data">
+/* DIGITS */
+</script>
+<script>
+/* CODE */
+</script>
+</body>
+</html>

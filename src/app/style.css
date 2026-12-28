@@ -1,0 +1,133 @@
+:root {
+  color-scheme: dark;
+  --plane: #0b0b0b; --surface: #191919; --raised: #262626; --line: #303030; --axis: #474747;
+  --ink: #efefef; --quiet: #a6a6a6; --blue: #338ced; --red: #eb6263; --magenta: #e24d8b; --orange: #e76624; --good: #0aac23;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--plane); color: var(--ink); }
+h1, h2, h3, p, dl, dd, ol, figure { margin: 0; }
+h1 { font-size: 20px; white-space: nowrap; letter-spacing: -0.01em; }
+h2 { font-size: 15px; }
+h3 { font-size: 13px; color: var(--quiet); font-weight: 600; margin-top: 6px; }
+a { color: #8fc1f7; }
+.small { font-size: 13px; color: var(--quiet); }
+
+button, select {
+  font: inherit; white-space: nowrap; font-size: 14px; color: var(--ink); background: var(--raised);
+  border: 1px solid var(--axis); border-radius: 7px; padding: 6px 12px; min-height: 36px; cursor: pointer;
+}
+button:hover:not(:disabled), select:hover { border-color: #777; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.main { background: #1c6fca; border-color: #1c6fca; font-weight: 600; min-width: 130px; }
+button.main:hover { background: #2a7dd8; }
+:focus-visible { outline: 2px solid #8fc1f7; outline-offset: 2px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs button { background: none; border-color: transparent; color: var(--quiet); padding: 6px 10px; }
+.tabs button[aria-pressed="true"] { background: var(--raised); border-color: var(--axis); color: var(--ink); }
+
+#top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 12px 16px; }
+#top a { margin-left: auto; }
+#message { margin: 0 16px 12px; padding: 10px 14px; border: 1px solid #fbb315; border-radius: 8px; background: #2b2412; }
+
+main { display: grid; gap: 12px; padding: 0 16px; grid-template-columns: minmax(0, 1fr); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+canvas { display: block; }
+
+#tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#tiles dt { font-size: 12px; color: var(--quiet); }
+#tiles dd { font-size: 22px; font-weight: 600; }
+
+#view { width: 100%; height: 400px; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
+#caption { font-size: 14px; min-height: 2.9em; }
+.key { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; white-space: nowrap; }
+.key i { width: 12px; height: 12px; border-radius: 50%; background: var(--blue); }
+.key i.minus { background: var(--red); }
+.key i.blame { background: none; border: 2px solid var(--magenta); }
+.key i.train, .key i.test { width: 14px; height: 3px; border-radius: 2px; }
+.key i.test { background: var(--orange); }
+
+#pad { width: 100%; max-width: 280px; aspect-ratio: 1; align-self: center; border-radius: 8px; border: 1px solid var(--axis); background: #0b0b0b; touch-action: none; cursor: crosshair; }
+#look-note { min-height: 2.9em; }
+#answer { font-size: 17px; font-weight: 600; min-height: 1.45em; }
+#chances { list-style: none; padding: 0; display: grid; gap: 3px; }
+#chances li { display: grid; grid-template-columns: 58px minmax(0, 1fr) 44px 16px; align-items: center; gap: 8px; font-size: 14px; }
+#chances.digits li { grid-template-columns: 12px minmax(0, 1fr) 44px 16px; }
+#chances .bar { height: 10px; border-radius: 0 4px 4px 0; background: #232323; overflow: hidden; }
+#chances .bar i { display: block; height: 100%; background: var(--blue); border-radius: 0 4px 4px 0; }
+#chances .share { text-align: right; font-variant-numeric: tabular-nums; color: var(--quiet); }
+#chances .first { font-weight: 700; }
+#chances .first .share { color: var(--ink); }
+
+.pair { display: grid; gap: 16px; }
+figcaption { font-size: 14px; }
+.legend { font-size: 13px; color: var(--quiet); }
+.legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
+#accuracy, #losses { width: 100%; height: 150px; margin-top: 6px; touch-action: pan-y; }
+#where { min-height: 1.45em; }
+details summary { cursor: pointer; font-size: 13px; color: var(--quiet); }
+details { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+#rows td, #numbers th { padding: 3px 10px 3px 0; text-align: right; border-bottom: 1px solid var(--line); font-weight: 400; }
+#numbers th { color: var(--quiet); }
+
+#settings label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+#settings select { min-width: 0; max-width: 62%; flex: 1; }
+#settings button { align-self: flex-start; }
+label.check { display: flex; align-items: flex-start; justify-content: flex-start !important; gap: 8px; font-size: 13px; color: var(--quiet); }
+label.check input { margin: 2px 0 0; width: 16px; height: 16px; flex: none; accent-color: var(--blue); }
+#layers { list-style: none; padding: 0; display: grid; gap: 6px; }
+#layers li { display: grid; grid-template-columns: 58px 34px 1fr 34px 34px; gap: 4px; align-items: center; font-size: 14px; }
+#layers button { padding: 0; min-width: 34px; min-height: 34px; }
+#layers output { text-align: center; font-variant-numeric: tabular-nums; }
+
+#neuron-body, #neuron-body > div { display: grid; gap: 10px; font-size: 14px; }
+#neuron-body .sum { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
+#neuron-body .sum dd { text-align: right; font-variant-numeric: tabular-nums; }
+#neuron-body .sum dt { color: var(--quiet); }
+#neuron-body canvas.face { width: 140px; height: 140px; border-radius: 6px; image-rendering: pixelated; }
+#neuron-body table { width: 100%; }
+#neuron-body th { text-align: right; font-weight: 400; color: var(--quiet); }
+#neuron-body th:first-child, #neuron-body td:first-child { text-align: left; }
+#neuron-body td { text-align: right; }
+
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumbs button, .thumbs figure { display: grid; justify-items: center; gap: 3px; padding: 5px; min-height: 0; border: 1px solid var(--line); border-radius: 7px; background: #101010; font-size: 12px; }
+.thumbs canvas { width: 52px; height: 52px; image-rendering: pixelated; border-radius: 3px; }
+.small-thumbs canvas { width: 34px; height: 34px; }
+.imagined canvas { width: 92px; height: 92px; }
+#matrix { overflow-x: auto; }
+#matrix th, #matrix td { width: 34px; height: 28px; text-align: center; padding: 0; }
+#matrix th { color: var(--quiet); font-weight: 400; }
+#matrix td { border: 1px solid var(--surface); border-radius: 3px; }
+
+#guide { max-width: 720px; margin: 28px auto; padding: 0 16px; }
+#guide > * { margin-top: 10px; }
+#guide h2 { font-size: 20px; }
+#guide h3 { font-size: 16px; color: var(--ink); margin-top: 22px; }
+#guide ol, #guide ul { padding-left: 22px; }
+#guide li { margin-top: 5px; }
+
+@media (min-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "run run" "net look" "charts neuron" "insight settings"; align-items: start; }
+  #run { grid-area: run; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
+  #run > * { flex: none; }
+  #tiles { grid-template-columns: repeat(4, 104px); gap: 12px; }
+  .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #settings { grid-area: settings; } #net { grid-area: net; } #look { grid-area: look; } #charts { grid-area: charts; } #neuron { grid-area: neuron; } #insight { grid-area: insight; }
+  #view { height: 460px; }
+}
+@media (min-width: 1160px) {
+  main { grid-template-columns: 264px minmax(0, 1fr) 300px; grid-template-areas: "run run run" "settings net look" "settings charts neuron" "settings insight neuron"; grid-template-rows: auto auto auto 1fr; }
+  #view { height: 500px; }
+}
+@media (max-width: 759px) {
+  #run { order: 1; } #net { order: 2; } #neuron { order: 3; } #look { order: 4; } #charts { order: 5; } #insight { order: 6; } #settings { order: 7; }
+  #view { height: 340px; }
+  #tiles dd { font-size: 18px; }
+  main { padding: 0 8px; }
+}
+@media (pointer: coarse) { button, select, #layers button { min-height: 42px; } #layers button { min-width: 42px; } #layers li { grid-template-columns: 58px 42px 1fr 42px 42px; } }

@@ -9,7 +9,7 @@ const EDGE = 8;
  */
 export function layOut({ sizes, width, height }) {
   const last = sizes.length - 1, narrow = width < 480;
-  const answers = narrow ? 44 : 86, top = TITLE, room = height - top - EDGE, middle = top + room / 2;
+  const answers = narrow ? 58 : 86, top = TITLE, room = height - top - EDGE, middle = top + room / 2;
   const isPicture = sizes[0] === 784;
   const layers = [];
   let left;
